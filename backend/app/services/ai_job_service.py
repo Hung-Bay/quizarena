@@ -67,9 +67,9 @@ async def enqueue_quiz_generation_job(
     redis: Redis,
     *,
     user_id: uuid.UUID,
-    file_bytes: bytes,
-    filename: str,
     params: AiJobParams,
+    file_bytes: bytes | None = None,
+    filename: str | None = None,
     upload_dir: str | None = None,
     arq_pool: ArqRedis | None = None,
 ) -> AiJobEnqueueResponse:
@@ -80,124 +80,129 @@ async def enqueue_quiz_generation_job(
     settings = get_settings()
     actual_upload_dir = upload_dir or settings.upload_dir
 
-    # 1. Kiểm tra tính hợp lệ của tài liệu PDF (FR-AIGEN-01)
-    pages_count, sha256 = validate_pdf_content(file_bytes)
-
     # 2. Tính toán params_hash phục vụ Content Caching (AG-8)
     p_hash = compute_params_hash(params)
     params_dict = params.model_dump()
     params_dict["_params_hash"] = p_hash
 
-    # 3. Kiểm tra Content Cache: (sha256, params_hash)
-    cached_job = await ai_repository.find_cached_ai_job(session, sha256=sha256, params_hash=p_hash)
-    if cached_job and cached_job.result and cached_job.result.get("quiz_id"):
-        cached_quiz_id = uuid.UUID(str(cached_job.result["quiz_id"]))
-        cached_quiz = await quiz_repository.get_by_id(
-            session, cached_quiz_id, include_questions=True
+    pages_count = 0
+    sha256 = ""
+    if file_bytes is not None:
+        # 1. Kiểm tra tính hợp lệ của tài liệu PDF (FR-AIGEN-01)
+        pages_count, sha256 = validate_pdf_content(file_bytes)
+
+        # 3. Kiểm tra Content Cache: (sha256, params_hash)
+        cached_job = await ai_repository.find_cached_ai_job(
+            session, sha256=sha256, params_hash=p_hash
         )
-        if cached_quiz:
-            log.info(
-                "Content Cache Hit: sha256=%s, params_hash=%s. Không gọi Gemini, không tốn quota.",
-                sha256,
-                p_hash,
+        if cached_job and cached_job.result and cached_job.result.get("quiz_id"):
+            cached_quiz_id = uuid.UUID(str(cached_job.result["quiz_id"]))
+            cached_quiz = await quiz_repository.get_by_id(
+                session, cached_quiz_id, include_questions=True
             )
-            # Lưu tài liệu cho host hiện tại
-            storage_path = await asyncio.to_thread(
-                save_uploaded_file, file_bytes, actual_upload_dir, sha256
-            )
-            doc = await ai_repository.create_document(
-                session,
-                uploaded_by=user_id,
-                filename=filename,
-                mime="application/pdf",
-                size_bytes=len(file_bytes),
-                pages=pages_count,
-                sha256=sha256,
-                storage_path=storage_path,
-            )
-
-            # Sao chép Quiz và Questions thành bản nháp độc lập cho Host này
-            new_quiz = Quiz(
-                owner_id=user_id,
-                title=cached_quiz.title,
-                description=cached_quiz.description,
-                status="draft",
-                visibility="private",
-                version=1,
-                tags=list(cached_quiz.tags or ["ai-generated", "cached"]),
-            )
-            session.add(new_quiz)
-            await session.flush()
-
-            for q in cached_quiz.questions:
-                new_q = Question(
-                    quiz_id=new_quiz.id,
-                    position=q.position,
-                    type=q.type,
-                    content=q.content,
-                    explanation=q.explanation,
-                    topic=q.topic,
-                    time_limit_s=q.time_limit_s,
-                    points=q.points,
-                    source_ref=q.source_ref,
-                    ai_generated=True,
+            if cached_quiz:
+                log.info(
+                    "Content Cache Hit: sha256=%s, params_hash=%s. Không gọi Gemini, không tốn quota.",
+                    sha256,
+                    p_hash,
                 )
-                session.add(new_q)
+                # Lưu tài liệu cho host hiện tại
+                storage_path = await asyncio.to_thread(
+                    save_uploaded_file, file_bytes, actual_upload_dir, sha256
+                )
+                doc = await ai_repository.create_document(
+                    session,
+                    uploaded_by=user_id,
+                    filename=filename or "uploaded_document.pdf",
+                    mime="application/pdf",
+                    size_bytes=len(file_bytes),
+                    pages=pages_count,
+                    sha256=sha256,
+                    storage_path=storage_path,
+                )
+
+                # Sao chép Quiz và Questions thành bản nháp độc lập cho Host này
+                new_quiz = Quiz(
+                    owner_id=user_id,
+                    title=cached_quiz.title,
+                    description=cached_quiz.description,
+                    status="draft",
+                    visibility="private",
+                    version=1,
+                    tags=list(cached_quiz.tags or ["ai-generated", "cached"]),
+                )
+                session.add(new_quiz)
                 await session.flush()
 
-                for opt in q.options:
-                    new_opt = QuestionOption(
-                        question_id=new_q.id,
-                        position=opt.position,
-                        content=opt.content,
-                        is_correct=opt.is_correct,
+                for q in cached_quiz.questions:
+                    new_q = Question(
+                        quiz_id=new_quiz.id,
+                        position=q.position,
+                        type=q.type,
+                        content=q.content,
+                        explanation=q.explanation,
+                        topic=q.topic,
+                        time_limit_s=q.time_limit_s,
+                        points=q.points,
+                        source_ref=q.source_ref,
+                        ai_generated=True,
                     )
-                    session.add(new_opt)
+                    session.add(new_q)
+                    await session.flush()
 
-            await session.flush()
+                    for opt in q.options:
+                        new_opt = QuestionOption(
+                            question_id=new_q.id,
+                            position=opt.position,
+                            content=opt.content,
+                            is_correct=opt.is_correct,
+                        )
+                        session.add(new_opt)
 
-            # Tạo AiJob đánh dấu cache_hit=True, status="succeeded"
-            new_job = await ai_repository.create_ai_job(
-                session,
-                kind="quiz_generation",
-                created_by=user_id,
-                document_id=doc.id,
-                params=params_dict,
-            )
-            new_job.status = "succeeded"
-            new_job.cache_hit = True
-            new_job.finished_at = datetime.now(UTC)
-            new_job.result = {
-                "quiz_id": str(new_quiz.id),
-                "title": new_quiz.title,
-                "total_generated": len(cached_quiz.questions),
-                "valid_questions": len(cached_quiz.questions),
-                "cached_from_job_id": str(cached_job.id),
-                "cache_hit": True,
-            }
-            await session.flush()
+                await session.flush()
 
-            # Phát sự kiện qua Redis Pub/Sub
-            await redis.publish(
-                f"ai:job:{new_job.id}",
-                json.dumps(
-                    {
-                        "job_id": str(new_job.id),
-                        "status": "succeeded",
-                        "quiz_id": str(new_quiz.id),
-                        "cache_hit": True,
-                        "timestamp": datetime.now(UTC).isoformat(),
-                    }
-                ),
-            )
+                # Tạo AiJob đánh dấu cache_hit=True, status="succeeded"
+                new_job = await ai_repository.create_ai_job(
+                    session,
+                    kind="quiz_generation",
+                    created_by=user_id,
+                    document_id=doc.id,
+                    params=params_dict,
+                )
+                new_job.status = "succeeded"
+                new_job.cache_hit = True
+                new_job.finished_at = datetime.now(UTC)
+                new_job.result = {
+                    "quiz_id": str(new_quiz.id),
+                    "title": new_quiz.title,
+                    "total_generated": len(cached_quiz.questions),
+                    "valid_questions": len(cached_quiz.questions),
+                    "cached_from_job_id": str(cached_job.id),
+                    "cache_hit": True,
+                }
+                await session.flush()
 
-            # Phản hồi 202 thành công ngay, không tăng quota host
-            return AiJobEnqueueResponse(
-                job_id=new_job.id,
-                status="succeeded",
-                document_id=doc.id,
-                message="Bản nháp quiz đã được tạo thành công từ bộ nhớ đệm (Cache Hit - 0 lần gọi Gemini)",
-            )
+                # Phát sự kiện qua Redis Pub/Sub
+                await redis.publish(
+                    f"ai:job:{new_job.id}",
+                    json.dumps(
+                        {
+                            "job_id": str(new_job.id),
+                            "status": "succeeded",
+                            "quiz_id": str(new_quiz.id),
+                            "cache_hit": True,
+                            "timestamp": datetime.now(UTC).isoformat(),
+                        }
+                    ),
+                )
+
+                # Phản hồi 202 thành công ngay, không tăng quota host
+                return AiJobEnqueueResponse(
+                    job_id=new_job.id,
+                    status="succeeded",
+                    document_id=doc.id,
+                    message="Bản nháp quiz đã được tạo thành công từ bộ nhớ đệm (Cache Hit - 0 lần gọi Gemini)",
+                )
 
     # 4. Cache Miss: Kiểm tra quota của host (FR-AIGEN-13, 429 nếu hết hạn mức)
     await check_and_increment_host_ai_quota(
@@ -206,28 +211,31 @@ async def enqueue_quiz_generation_job(
         daily_limit=settings.ai_generations_per_host_per_day,
     )
 
-    # 5. Lưu tệp vào ổ đĩa / volume dùng chung
-    storage_path = await asyncio.to_thread(
-        save_uploaded_file, file_bytes, actual_upload_dir, sha256
-    )
+    # 5. Lưu tệp vào ổ đĩa / volume dùng chung (nếu có tệp PDF)
+    doc_id: uuid.UUID | None = None
+    if file_bytes is not None:
+        storage_path = await asyncio.to_thread(
+            save_uploaded_file, file_bytes, actual_upload_dir, sha256
+        )
 
-    # 6. Ghi nhận vào cơ sở dữ liệu
-    doc = await ai_repository.create_document(
-        session,
-        uploaded_by=user_id,
-        filename=filename,
-        mime="application/pdf",
-        size_bytes=len(file_bytes),
-        pages=pages_count,
-        sha256=sha256,
-        storage_path=storage_path,
-    )
+        # 6. Ghi nhận vào cơ sở dữ liệu
+        doc = await ai_repository.create_document(
+            session,
+            uploaded_by=user_id,
+            filename=filename or "uploaded_document.pdf",
+            mime="application/pdf",
+            size_bytes=len(file_bytes),
+            pages=pages_count,
+            sha256=sha256,
+            storage_path=storage_path,
+        )
+        doc_id = doc.id
 
     job = await ai_repository.create_ai_job(
         session,
         kind="quiz_generation",
         created_by=user_id,
-        document_id=doc.id,
+        document_id=doc_id,
         params=params_dict,
     )
 
@@ -256,7 +264,7 @@ async def enqueue_quiz_generation_job(
     return AiJobEnqueueResponse(
         job_id=job.id,
         status="queued",
-        document_id=doc.id,
+        document_id=doc_id,
         message="Tác vụ sinh quiz đã được đưa vào hàng đợi xử lý",
     )
 
