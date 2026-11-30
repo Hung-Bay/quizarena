@@ -57,14 +57,14 @@ def _parse_question_types(raw_types: list[str] | None) -> list[str]:
     include_in_schema=False,
 )
 async def generate_quiz_from_document(
-    file: Annotated[
-        UploadFile, File(description="Tệp PDF cần sinh quiz (tối đa 10 MB, <= 30 trang)")
-    ],
     session: Annotated[AsyncSession, Depends(get_session)],
     redis: Annotated[Redis, Depends(get_redis)],
     claims: Annotated[
         dict[str, Any], Depends(require_permissions(PermissionCode.QUIZ_AI_GENERATE))
     ],
+    file: Annotated[
+        UploadFile | None, File(description="Tệp PDF cần sinh quiz (tối đa 10 MB, <= 30 trang)")
+    ] = None,
     num_questions: Annotated[int, Form(description="Số lượng câu hỏi cần sinh (5-20)")] = 5,
     difficulty: Annotated[str, Form(description="Độ khó (easy, medium, hard)")] = "medium",
     language: Annotated[str, Form(description="Ngôn ngữ (vi, en)")] = "vi",
@@ -93,9 +93,16 @@ async def generate_quiz_from_document(
             status_code=422,
         ) from exc
 
-    # Đọc nội dung tệp
-    file_bytes = await file.read()
-    filename = file.filename or "uploaded_document.pdf"
+    if file is None and not (notes and notes.strip()):
+        raise AppError(
+            "Vui lòng cung cấp tệp PDF hoặc nhập chủ đề cần tạo quiz.",
+            code="MISSING_INPUT",
+            status_code=422,
+        )
+
+    # Đọc nội dung tệp nếu có
+    file_bytes = await file.read() if file is not None else None
+    filename = (file.filename or "uploaded_document.pdf") if file is not None else None
 
     # Enqueue job trong transaction
     async with session.begin():

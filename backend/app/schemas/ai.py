@@ -30,7 +30,7 @@ class AiJobEnqueueResponse(BaseModel):
 
     job_id: uuid.UUID
     status: str = "queued"
-    document_id: uuid.UUID
+    document_id: uuid.UUID | None = None
     message: str = "Tác vụ sinh quiz đã được đưa vào hàng đợi xử lý"
 
 

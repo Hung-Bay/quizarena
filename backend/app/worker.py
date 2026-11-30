@@ -181,11 +181,10 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
                 raise ValueError(f"Không tìm thấy AiJob với ID {job_id}")
 
             doc: Document | None = job.document
-            if not doc:
-                raise ValueError(f"AiJob {job_id} không có tài liệu liên kết")
-
-            storage_path = doc.storage_path
-            doc_pages = doc.pages
+            storage_path = doc.storage_path if doc else None
+            doc_mime = doc.mime if doc else "text/plain"
+            doc_pages = doc.pages if doc else 0
+            doc_filename = doc.filename if doc else None
             user_id = job.created_by
             params_dict = job.params
 
@@ -199,8 +198,14 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
             rpd_limit=settings.gemini_rpd,
         )
 
-        # Bước 4: Đọc file và gọi AI Gateway
-        file_bytes = await asyncio.to_thread(Path(storage_path).read_bytes)
+        # Bước 4: Đọc file (hoặc lấy chủ đề) và gọi AI Gateway
+        if storage_path:
+            file_bytes = await asyncio.to_thread(Path(storage_path).read_bytes)
+        else:
+            topic_text = (params_dict.get("notes") or "").strip()
+            if not topic_text:
+                raise ValueError(f"AiJob {job_id} không có tài liệu hoặc chủ đề")
+            file_bytes = topic_text.encode("utf-8")
 
         ai_params = AiGenerationParams(
             num_questions=params_dict.get("num_questions", 5),
@@ -219,7 +224,7 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
         )
         res = await gateway.generate_quiz_from_file(
             file_bytes=file_bytes,
-            mime_type=doc.mime,
+            mime_type=doc_mime,
             params=ai_params,
         )
 
@@ -267,9 +272,10 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
             retry_params = ai_params.model_copy(update={"note": retry_note})
 
             # Gọi lại Gemini
+            retry_params = ai_params.model_copy(update={"note": retry_note})
             res_retry = await gateway.generate_quiz_from_file(
                 file_bytes=file_bytes,
-                mime_type=doc.mime,
+                mime_type=doc_mime,
                 params=retry_params,
             )
             if res_retry.usage:
@@ -293,11 +299,12 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
         # Bước 6: Lưu Quiz bản nháp vào Database
         async with session_factory() as session:
             async with session.begin():
+                topic_label = doc_filename or (params_dict.get("notes") or "AI")[:50]
                 quiz = Quiz(
                     owner_id=user_id,
-                    title=draft.title or f"Quiz từ {doc.filename}",
+                    title=draft.title or f"Quiz từ {topic_label}",
                     description=draft.description
-                    or f"Được sinh tự động bởi AI từ tệp {doc.filename}",
+                    or f"Được sinh tự động bởi AI từ {'tệp ' + doc_filename if doc_filename else 'chủ đề: ' + topic_label}",
                     status="draft",
                     visibility="private",
                     version=1,

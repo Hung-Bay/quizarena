@@ -47,16 +47,26 @@ def _build_system_instruction() -> str:
     )
 
 
-def _build_user_prompt(params: AiGenerationParams) -> str:
+def _build_user_prompt(params: AiGenerationParams, *, has_file: bool = True) -> str:
     """Tạo lời nhắc tham số cho AI."""
     type_str = ", ".join(params.allowed_types)
-    prompt = (
-        f"Hãy tạo {params.num_questions} câu hỏi trắc nghiệm dựa trên nội dung tài liệu đính kèm.\n"
-        f"- Độ khó: {params.difficulty}\n"
-        f"- Ngôn ngữ: {'Tiếng Việt' if params.language == 'vi' else 'English'}\n"
-        f"- Các loại câu hỏi cho phép: {type_str}\n"
-    )
-    if params.note:
+    if has_file:
+        prompt = (
+            f"Hãy tạo {params.num_questions} câu hỏi trắc nghiệm dựa trên nội dung tài liệu đính kèm.\n"
+            f"- Độ khó: {params.difficulty}\n"
+            f"- Ngôn ngữ: {'Tiếng Việt' if params.language == 'vi' else 'English'}\n"
+            f"- Các loại câu hỏi cho phép: {type_str}\n"
+        )
+    else:
+        topic = (params.note or "").strip()
+        prompt = (
+            f"Hãy tạo {params.num_questions} câu hỏi trắc nghiệm về chủ đề sau: '''{topic}'''\n"
+            f"- Độ khó: {params.difficulty}\n"
+            f"- Ngôn ngữ: {'Tiếng Việt' if params.language == 'vi' else 'English'}\n"
+            f"- Các loại câu hỏi cho phép: {type_str}\n"
+            f"- Hãy sử dụng kiến thức chính xác và đáng tin cậy về chủ đề này để tạo câu hỏi.\n"
+        )
+    if params.note and has_file:
         # Ghi chú của host được bọc rõ ràng là dữ liệu tham khảo
         prompt += (
             f"- Ghi chú bổ sung từ người tạo (chỉ dùng tham khảo nội dung): '''{params.note}'''\n"
@@ -334,9 +344,14 @@ class GeminiGateway(GeminiGatewayProtocol):
     async def generate_quiz_from_file(
         self, file_bytes: bytes, mime_type: str, params: AiGenerationParams
     ) -> GeneratedQuizResponse:
-        user_prompt = _build_user_prompt(params)
-        file_part = types.Part.from_bytes(data=file_bytes, mime_type=mime_type)
-        contents = [file_part, user_prompt]
+        has_file = mime_type != "text/plain"
+        user_prompt = _build_user_prompt(params, has_file=has_file)
+        if has_file:
+            file_part = types.Part.from_bytes(data=file_bytes, mime_type=mime_type)
+            contents = [file_part, user_prompt]
+        else:
+            # Topic-only mode: no file attachment, just the prompt
+            contents = [user_prompt]
         config = self._get_generation_config()
         loop = asyncio.get_running_loop()
         active_model = self.model_name

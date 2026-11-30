@@ -68,19 +68,21 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
   };
 
   const handleStartGeneration = async () => {
-    if (!file) {
-      setErrorMsg('Vui lòng chọn một tệp PDF tài liệu.');
+    if (!file && !notes.trim()) {
+      setErrorMsg('Vui lòng nhập chủ đề hoặc chọn một tệp PDF tài liệu.');
       return;
     }
 
     setIsProcessing(true);
     setErrorMsg(null);
     setProgressPercent(15);
-    setProgressStep('Đang tải tệp PDF lên máy chủ...');
+    setProgressStep(file ? 'Đang tải tệp PDF lên máy chủ...' : 'Đang gửi yêu cầu lên máy chủ...');
 
     try {
       const formData = new FormData();
-      formData.append('file', file);
+      if (file) {
+        formData.append('file', file);
+      }
       formData.append('num_questions', numQuestions.toString());
       formData.append('difficulty', difficulty);
       formData.append('language', language);
@@ -171,7 +173,9 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                   }));
 
                   setGeneratedQuestions(questions);
-                  setGeneratedTitle(quizData.title || file.name.replace('.pdf', ''));
+                  setGeneratedTitle(
+                    quizData.title || (file ? file.name.replace('.pdf', '') : notes.trim().slice(0, 50) || 'AI Quiz')
+                  );
                   setSelectedIndices(new Set(questions.map((_, idx) => idx)));
                 }
                 break;
@@ -217,7 +221,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Sinh Câu Hỏi Bằng AI từ PDF</h2>
+              <h2 className="text-xl font-bold text-white">Sinh Câu Hỏi Bằng AI</h2>
               <p className="text-xs text-slate-400">
                 Tải lên tài liệu giáo trình, slide bài giảng để AI tự động trích xuất câu hỏi.
               </p>
@@ -242,17 +246,10 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
           )}
 
           {generatedQuestions.length === 0 ? (
-            /* Upload & Settings Screen */
+            /* Topic Input / File Upload & Settings Screen */
             <div className="space-y-6">
-              {/* File Dropzone */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center cursor-pointer transition-all ${
-                  file
-                    ? 'border-indigo-500 bg-indigo-500/5'
-                    : 'border-slate-700 hover:border-indigo-500/60 hover:bg-slate-800/40'
-                }`}
-              >
+              {/* Topic Textarea with integrated PDF Upload button */}
+              <div className="relative rounded-2xl bg-slate-800/60 border border-slate-700 focus-within:border-indigo-500 transition-colors p-4 pb-14">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -261,27 +258,52 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                   className="hidden"
                   disabled={isProcessing}
                 />
-                {file ? (
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center">
-                      <FileText className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-white text-base">{file.name}</p>
-                      <p className="text-xs text-slate-400">
-                        {(file.size / (1024 * 1024)).toFixed(2)} MB • Bấm để đổi tệp khác
-                      </p>
-                    </div>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Điền chủ đề muốn tạo quiz từ AI (VD: Tôi muốn bộ quiz có chủ đề liên quan đến lịch sử triều đại thời Lê Sơ)"
+                  maxLength={300}
+                  rows={4}
+                  disabled={isProcessing}
+                  className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none"
+                />
+
+                {/* Bottom bar inside input box: attached file pill (left) + upload button (right) */}
+                <div className="absolute bottom-3 left-4 right-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {file && (
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs max-w-full">
+                        <FileText className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span className="truncate font-medium">{file.name}</span>
+                        <span className="text-indigo-400/70 flex-shrink-0">
+                          ({(file.size / (1024 * 1024)).toFixed(2)} MB)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFile(null);
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                          disabled={isProcessing}
+                          className="p-0.5 hover:text-white rounded-md hover:bg-indigo-500/20 transition-colors"
+                          title="Xóa tệp PDF"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <>
-                    <div className="w-14 h-14 rounded-2xl bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
-                      <Upload className="w-7 h-7" />
-                    </div>
-                    <p className="font-semibold text-slate-200 text-sm">Bấm để chọn tệp tài liệu PDF</p>
-                    <p className="text-xs text-slate-500 mt-1">Hỗ trợ tối đa 10 MB, tài liệu học tập, giáo trình</p>
-                  </>
-                )}
+
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isProcessing}
+                    title="Chọn tệp tài liệu PDF nếu không muốn nhập chủ đề"
+                    className="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-indigo-500/60 flex items-center justify-center text-slate-300 hover:text-white transition-all flex-shrink-0 disabled:opacity-50"
+                  >
+                    <Upload className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
               {/* Generation Parameters */}
@@ -335,21 +357,6 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                     <option value="en">English</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase text-slate-300 block mb-2">
-                  Ghi chú trọng tâm cho AI (Tùy chọn)
-                </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ví dụ: Tập trung vào chương 2 và các câu hỏi thực tế về Docker..."
-                  maxLength={300}
-                  rows={2}
-                  disabled={isProcessing}
-                  className="w-full bg-slate-800/60 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-none"
-                />
               </div>
 
               {/* Progress indicator */}
@@ -467,7 +474,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
               </button>
               <button
                 onClick={handleStartGeneration}
-                disabled={isProcessing || !file}
+                disabled={isProcessing || (!file && !notes.trim())}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-sm font-bold flex items-center gap-2 shadow-lg shadow-indigo-600/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isProcessing ? (
