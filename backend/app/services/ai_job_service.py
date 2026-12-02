@@ -32,7 +32,12 @@ from app.models.ai import AiJob
 from app.models.quiz import Question, QuestionOption, Quiz
 from app.repositories import ai_repository, quiz_repository
 from app.schemas.ai import AiJobEnqueueResponse, AiJobParams
-from app.services.document_service import save_uploaded_file, validate_pdf_content
+from app.services.document_service import (
+    DOC_MIME,
+    DOCX_MIME,
+    save_uploaded_file,
+    validate_document_content,
+)
 from app.services.quota_service import check_and_increment_host_ai_quota
 
 log = logging.getLogger("app.services.ai_job")
@@ -70,6 +75,7 @@ async def enqueue_quiz_generation_job(
     params: AiJobParams,
     file_bytes: bytes | None = None,
     filename: str | None = None,
+    content_type: str | None = None,
     upload_dir: str | None = None,
     arq_pool: ArqRedis | None = None,
 ) -> AiJobEnqueueResponse:
@@ -87,9 +93,21 @@ async def enqueue_quiz_generation_job(
 
     pages_count = 0
     sha256 = ""
+    doc_mime = "application/pdf"
+    doc_ext = ".pdf"
     if file_bytes is not None:
-        # 1. Kiểm tra tính hợp lệ của tài liệu PDF (FR-AIGEN-01)
-        pages_count, sha256 = validate_pdf_content(file_bytes)
+        # 1. Kiểm tra tính hợp lệ của tài liệu (PDF, DOCX, TXT)
+        pages_count, sha256, doc_mime = validate_document_content(
+            file_bytes,
+            filename=filename or "uploaded_document.pdf",
+            content_type=content_type,
+        )
+        if doc_mime == DOC_MIME:
+            doc_ext = ".doc"
+        elif doc_mime == DOCX_MIME:
+            doc_ext = ".docx"
+        elif doc_mime == "text/plain":
+            doc_ext = ".txt"
 
         # 3. Kiểm tra Content Cache: (sha256, params_hash)
         cached_job = await ai_repository.find_cached_ai_job(
@@ -108,13 +126,13 @@ async def enqueue_quiz_generation_job(
                 )
                 # Lưu tài liệu cho host hiện tại
                 storage_path = await asyncio.to_thread(
-                    save_uploaded_file, file_bytes, actual_upload_dir, sha256
+                    save_uploaded_file, file_bytes, actual_upload_dir, sha256, doc_ext
                 )
                 doc = await ai_repository.create_document(
                     session,
                     uploaded_by=user_id,
-                    filename=filename or "uploaded_document.pdf",
-                    mime="application/pdf",
+                    filename=filename or f"uploaded_document{doc_ext}",
+                    mime=doc_mime,
                     size_bytes=len(file_bytes),
                     pages=pages_count,
                     sha256=sha256,
@@ -211,19 +229,19 @@ async def enqueue_quiz_generation_job(
         daily_limit=settings.ai_generations_per_host_per_day,
     )
 
-    # 5. Lưu tệp vào ổ đĩa / volume dùng chung (nếu có tệp PDF)
+    # 5. Lưu tệp vào ổ đĩa / volume dùng chung (nếu có tệp)
     doc_id: uuid.UUID | None = None
     if file_bytes is not None:
         storage_path = await asyncio.to_thread(
-            save_uploaded_file, file_bytes, actual_upload_dir, sha256
+            save_uploaded_file, file_bytes, actual_upload_dir, sha256, doc_ext
         )
 
         # 6. Ghi nhận vào cơ sở dữ liệu
         doc = await ai_repository.create_document(
             session,
             uploaded_by=user_id,
-            filename=filename or "uploaded_document.pdf",
-            mime="application/pdf",
+            filename=filename or f"uploaded_document{doc_ext}",
+            mime=doc_mime,
             size_bytes=len(file_bytes),
             pages=pages_count,
             sha256=sha256,

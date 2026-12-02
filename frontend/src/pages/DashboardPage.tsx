@@ -96,7 +96,7 @@ export const DashboardPage: React.FC = () => {
             </div>
             <h2 className="text-lg font-bold text-white mb-2">Soạn Quiz Mới</h2>
             <p className="text-slate-400 text-sm mb-4">
-              Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ tài liệu PDF.
+              Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ chủ đề hoặc tài liệu.
             </p>
             <Link
               to="/quizzes/new"

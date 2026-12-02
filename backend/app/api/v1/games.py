@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -157,6 +158,16 @@ async def cancel_lobby_game(
                 ended_at=datetime.now(UTC),
             )
             await redis.delete(f"pin:{game.pin}", f"game:{id}:state")
+            await redis.publish(
+                f"game:{id}",
+                json.dumps(
+                    {
+                        "type": "game.cancelled",
+                        "v": 1,
+                        "data": {"reason": "Host đã rời phòng đấu."},
+                    }
+                ),
+            )
     return {"status": "cancelled"}
 
 

@@ -313,7 +313,7 @@ export const QuizEditorPage: React.FC = () => {
               className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600/20 to-cyan-600/20 hover:from-indigo-600/30 hover:to-cyan-600/30 text-cyan-300 border border-cyan-500/30 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all"
             >
               <Sparkles className="w-4 h-4 text-cyan-400" />
-              <span className="hidden sm:inline">Thêm từ AI (PDF)</span>
+              <span className="hidden sm:inline">Thêm từ AI</span>
             </button>
 
             <button

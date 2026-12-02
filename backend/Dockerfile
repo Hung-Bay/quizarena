@@ -38,7 +38,10 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:${PATH}"
 
 # User không phải root (uid cố định để dễ phân quyền volume về sau)
-RUN groupadd --system --gid 10001 app \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends antiword \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 app \
     && useradd  --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
     && mkdir -p /app/uploads \
     && chown -R app:app /app/uploads

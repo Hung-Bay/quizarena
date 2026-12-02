@@ -33,6 +33,7 @@ from app.game import clock, write_behind
 from app.models.ai import Document
 from app.models.quiz import Question, QuestionOption, Quiz
 from app.repositories import ai_repository
+from app.services.document_service import DOC_MIME, DOCX_MIME, extract_doc_text, extract_docx_text
 from app.services.gemini_rate_limiter import acquire_gemini_permit
 from app.services.quiz_rules import validate_question_data
 from app.services.report_service import generate_and_save_game_report
@@ -102,7 +103,7 @@ async def _publish_job_status(
 
 
 def _validate_draft_questions(
-    draft: QuizDraft, doc_pages: int
+    draft: QuizDraft, doc_pages: int | None
 ) -> tuple[list[tuple[QuestionDraft, list[dict[str, Any]]]], list[dict[str, Any]]]:
     """Kiểm tra câu hỏi qua Lớp 2 (Nghiệp vụ QZ-2).
 
@@ -199,8 +200,15 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
         )
 
         # Bước 4: Đọc file (hoặc lấy chủ đề) và gọi AI Gateway
+        text_content: str | None = None
         if storage_path:
             file_bytes = await asyncio.to_thread(Path(storage_path).read_bytes)
+            if doc_mime == DOC_MIME:
+                text_content = await asyncio.to_thread(extract_doc_text, file_bytes)
+            elif doc_mime == DOCX_MIME:
+                text_content = await asyncio.to_thread(extract_docx_text, file_bytes)
+            elif doc_mime == "text/plain":
+                text_content = file_bytes.decode("utf-8-sig", errors="replace")
         else:
             topic_text = (params_dict.get("notes") or "").strip()
             if not topic_text:
@@ -222,18 +230,30 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
             gateway.get_model_info().get("model_name"),
             attempts_count,
         )
-        res = await gateway.generate_quiz_from_file(
-            file_bytes=file_bytes,
-            mime_type=doc_mime,
-            params=ai_params,
-        )
+        if text_content is not None:
+            res = await gateway.generate_quiz_from_text(
+                text_content=text_content,
+                params=ai_params,
+            )
+        else:
+            res = await gateway.generate_quiz_from_file(
+                file_bytes=file_bytes,
+                mime_type=doc_mime,
+                params=ai_params,
+            )
 
         in_tokens = res.usage.input_tokens if res.usage else 0
         out_tokens = res.usage.output_tokens if res.usage else 0
         draft = res.draft
 
         # Bước 5: Validate Lớp 2 (Nghiệp vụ QZ-2)
-        valid_questions, rejected_questions = _validate_draft_questions(draft, doc_pages)
+        # Chỉ kiểm tra giới hạn số trang source_ref đối với tài liệu PDF
+        max_doc_pages = (
+            doc_pages
+            if (storage_path and doc_mime == "application/pdf" and doc_pages > 0)
+            else None
+        )
+        valid_questions, rejected_questions = _validate_draft_questions(draft, max_doc_pages)
         required_count = ai_params.num_questions
 
         # Kiểm tra dung sai: Nếu số câu hợp lệ < 50% yêu cầu -> Retry 1 lần kèm phản hồi lỗi
@@ -273,16 +293,22 @@ async def generate_quiz_task(ctx: dict[str, Any], job_id_str: str) -> dict[str, 
 
             # Gọi lại Gemini
             retry_params = ai_params.model_copy(update={"note": retry_note})
-            res_retry = await gateway.generate_quiz_from_file(
-                file_bytes=file_bytes,
-                mime_type=doc_mime,
-                params=retry_params,
-            )
+            if text_content is not None:
+                res_retry = await gateway.generate_quiz_from_text(
+                    text_content=text_content,
+                    params=retry_params,
+                )
+            else:
+                res_retry = await gateway.generate_quiz_from_file(
+                    file_bytes=file_bytes,
+                    mime_type=doc_mime,
+                    params=retry_params,
+                )
             if res_retry.usage:
                 in_tokens += res_retry.usage.input_tokens
                 out_tokens += res_retry.usage.output_tokens
 
-            retry_valid, retry_rejected = _validate_draft_questions(res_retry.draft, doc_pages)
+            retry_valid, retry_rejected = _validate_draft_questions(res_retry.draft, max_doc_pages)
 
             # Nếu lần thử lại tốt hơn, lấy kết quả lần thử lại
             if len(retry_valid) >= len(valid_questions):
