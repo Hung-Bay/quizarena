@@ -239,15 +239,6 @@ async def game_websocket(
     state = await redis.hgetall(f"game:{game_id}:state")  # type: ignore[misc]
     status = state.get("status") if state else None
     if not state or status in ("finished", "cancelled"):
-        await ws.accept()
-        await manager.send_personal(
-            ws,
-            {
-                "type": "game.cancelled",
-                "v": 1,
-                "data": {"reason": "Host đã rời phòng hoặc trận đấu đã kết thúc."},
-            },
-        )
         await ws.close(code=4003, reason="GAME_ENDED")
         return
 
