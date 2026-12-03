@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../services/apiClient';
+import { useAuth } from '../context/AuthContext';
 import { AiGenerateModal } from '../components/AiGenerateModal';
 import {
   ArrowLeft,
@@ -14,22 +15,71 @@ import {
   Layers,
   AlertCircle,
   Loader2,
-  BookOpen,
+  PackageOpen,
+  Globe,
+  Plus,
+  Check,
+  X,
+  Search,
 } from 'lucide-react';
 import type { components } from '../types/api';
 
 type QuizItem = components['schemas']['QuizResponse'];
 
 export const QuizListPage: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [isPublicModalOpen, setIsPublicModalOpen] = useState(false);
+  const [publicSearch, setPublicSearch] = useState('');
+  const [cloningQuizId, setCloningQuizId] = useState<string | null>(null);
+  const [clonedQuizIds, setClonedQuizIds] = useState<Set<string>>(new Set());
+  const [publicError, setPublicError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Lấy danh sách Quiz
   const { data: quizzes, isLoading, error } = useQuery<QuizItem[]>({
     queryKey: ['quizzes'],
     queryFn: () => apiRequest<QuizItem[]>('/api/v1/quizzes'),
+  });
+
+  // Lấy danh sách Quiz Public từ các tài khoản khác
+  const {
+    data: publicQuizzes,
+    isLoading: isLoadingPublic,
+    error: publicLoadError,
+  } = useQuery<QuizItem[]>({
+    queryKey: ['public-quizzes'],
+    queryFn: () => apiRequest<QuizItem[]>('/api/v1/quizzes/public?limit=50'),
+    enabled: isPublicModalOpen,
+  });
+
+  const handleClonePublicQuiz = async (quizId: string) => {
+    setCloningQuizId(quizId);
+    setPublicError(null);
+    try {
+      await apiRequest(`/api/v1/quizzes/${quizId}/clone`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setClonedQuizIds((prev) => new Set(prev).add(quizId));
+      await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+    } catch (err: any) {
+      setPublicError(err?.message || 'Không thể sao chép bộ Quiz này về thư viện.');
+    } finally {
+      setCloningQuizId(null);
+    }
+  };
+
+  const filteredPublicQuizzes = (publicQuizzes || []).filter((q) => {
+    if (user?.id && q.owner_id === user.id) return false;
+    const kw = publicSearch.trim().toLowerCase();
+    if (!kw) return true;
+    return (
+      q.title.toLowerCase().includes(kw) ||
+      (q.description || '').toLowerCase().includes(kw)
+    );
   });
 
   // Mutation tạo trận đấu mới từ Quiz đã xuất bản
@@ -48,14 +98,33 @@ export const QuizListPage: React.FC = () => {
     },
   });
 
-  const handleImportFromAi = async (questions: any[], quizTitle?: string) => {
-    // Tạo quiz mới từ các câu hỏi đã duyệt
+  const handleImportFromAi = async (
+    questions: any[],
+    quizTitle?: string,
+    quizId?: string,
+    unselectedQuestionIds?: string[]
+  ) => {
     try {
+      // Nếu worker đã tạo sẵn bản nháp Quiz với tiêu đề & mô tả do AI sinh, dùng luôn bản nháp đó
+      if (quizId) {
+        if (unselectedQuestionIds && unselectedQuestionIds.length > 0) {
+          for (const qid of unselectedQuestionIds) {
+            await apiRequest(`/api/v1/quizzes/${quizId}/questions/${qid}`, {
+              method: 'DELETE',
+            });
+          }
+        }
+        await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+        navigate(`/quizzes/${quizId}/edit`);
+        return;
+      }
+
+      // Fallback nếu chưa có quizId
       const newQuiz = await apiRequest<components['schemas']['QuizDetailResponse']>('/api/v1/quizzes', {
         method: 'POST',
         body: JSON.stringify({
           title: quizTitle || 'Bộ Quiz Sinh Bằng AI',
-          description: `Được tạo tự động từ tài liệu PDF (${questions.length} câu hỏi).`,
+          description: `Được tạo tự động bằng AI (${questions.length} câu hỏi).`,
           visibility: 'private',
         }),
       });
@@ -111,11 +180,21 @@ export const QuizListPage: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <button
+              onClick={() => {
+                setPublicError(null);
+                setIsPublicModalOpen(true);
+              }}
+              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
+            >
+              <Globe className="w-4 h-4 text-emerald-400" />
+              <span className="hidden sm:inline">Kho Quiz Public</span>
+            </button>
+            <button
               onClick={() => setIsAiModalOpen(true)}
               className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
             >
               <Sparkles className="w-4 h-4" />
-              <span className="hidden sm:inline">Sinh bằng AI (PDF)</span>
+              <span className="hidden sm:inline">Sinh bằng AI</span>
             </button>
             <Link
               to="/quizzes/new"
@@ -155,11 +234,11 @@ export const QuizListPage: React.FC = () => {
           /* Empty state */
           <div className="py-20 flex flex-col items-center justify-center text-center max-w-md mx-auto">
             <div className="w-16 h-16 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-4 shadow-inner">
-              <BookOpen className="w-8 h-8" />
+              <PackageOpen className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-1">Chưa Có Bộ Quiz Nào</h3>
+            <h3 className="text-lg font-bold text-white mb-1">Trống không</h3>
             <p className="text-sm text-slate-400 mb-6">
-              Bạn có thể tự soạn câu hỏi thủ công hoặc sử dụng Gemini AI để tạo tự động từ tài liệu PDF.
+              Chưa có bộ quiz nào. Bạn có thể tự soạn câu hỏi thủ công hoặc sử dụng Gemini AI để tạo tự động từ chủ đề hoặc tài liệu.
             </p>
             <div className="flex gap-3">
               <button
@@ -167,7 +246,7 @@ export const QuizListPage: React.FC = () => {
                 className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/25"
               >
                 <Sparkles className="w-4 h-4" />
-                Sinh bằng AI từ PDF
+                Sinh bằng AI
               </button>
               <Link
                 to="/quizzes/new"
@@ -263,6 +342,117 @@ export const QuizListPage: React.FC = () => {
         onClose={() => setIsAiModalOpen(false)}
         onImportQuestions={handleImportFromAi}
       />
+
+      {/* Public Quizzes Modal */}
+      {isPublicModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-3xl max-h-[85vh] bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-white">Kho Quiz Public</h2>
+                  <p className="text-xs text-slate-400">
+                    Các bộ Quiz công khai từ người dùng khác. Bấm + để thêm về thư viện của bạn.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsPublicModalOpen(false)}
+                className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search bar */}
+            <div className="pt-4">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={publicSearch}
+                  onChange={(e) => setPublicSearch(e.target.value)}
+                  placeholder="Tìm theo tên hoặc mô tả bộ quiz..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800/70 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto py-4 space-y-3">
+              {publicError && (
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-2 text-red-400 text-xs">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{publicError}</span>
+                </div>
+              )}
+
+              {isLoadingPublic ? (
+                <div className="py-14 flex flex-col items-center justify-center text-slate-400 gap-2">
+                  <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
+                  <p className="text-xs">Đang tải danh sách Quiz Public...</p>
+                </div>
+              ) : publicLoadError ? (
+                <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/20 text-center text-red-400 text-sm">
+                  Không thể tải danh sách Quiz Public.
+                </div>
+              ) : filteredPublicQuizzes.length === 0 ? (
+                <div className="py-14 flex flex-col items-center justify-center text-center text-slate-400">
+                  <PackageOpen className="w-10 h-10 text-slate-600 mb-2" />
+                  <p className="text-sm font-medium text-slate-300">Chưa có bộ Quiz Public nào khác</p>
+                </div>
+              ) : (
+                filteredPublicQuizzes.map((pq) => {
+                  const isCloning = cloningQuizId === pq.id;
+                  const isCloned = clonedQuizIds.has(pq.id);
+                  return (
+                    <div
+                      key={pq.id}
+                      className="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/70 hover:border-slate-600 flex items-center justify-between gap-4 transition-all"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-bold text-white text-sm truncate">{pq.title}</h3>
+                          <span className="px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex-shrink-0">
+                            {pq.question_count || 0} câu
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 line-clamp-2">
+                          {pq.description || 'Không có mô tả chi tiết.'}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleClonePublicQuiz(pq.id)}
+                        disabled={isCloning || isCloned}
+                        title={isCloned ? 'Đã thêm vào thư viện của bạn' : 'Thêm về thư viện của tôi'}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
+                          isCloned
+                            ? 'bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 cursor-default'
+                            : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 disabled:opacity-50'
+                        }`}
+                      >
+                        {isCloning ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : isCloned ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <Plus className="w-5 h-5" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

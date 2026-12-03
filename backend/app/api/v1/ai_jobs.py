@@ -103,6 +103,7 @@ async def generate_quiz_from_document(
     # Đọc nội dung tệp nếu có
     file_bytes = await file.read() if file is not None else None
     filename = (file.filename or "uploaded_document.pdf") if file is not None else None
+    content_type = file.content_type if file is not None else None
 
     # Enqueue job trong transaction
     async with session.begin():
@@ -112,6 +113,7 @@ async def generate_quiz_from_document(
             user_id=user_id,
             file_bytes=file_bytes,
             filename=filename,
+            content_type=content_type,
             params=params,
         )
 

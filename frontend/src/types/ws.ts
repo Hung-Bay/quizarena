@@ -175,6 +175,7 @@ export const InboundEnvelopeSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("question.result"), v: z.number(), data: QuestionResultDataSchema }),
   z.object({ type: z.literal("game.finished"), v: z.number(), data: GameFinishedDataSchema }),
   z.object({ type: z.literal("player.kicked"), v: z.number(), data: PlayerKickedDataSchema }),
+  z.object({ type: z.literal("game.cancelled"), v: z.number(), data: z.any() }),
   z.object({ type: z.literal("snapshot"), v: z.number(), data: SnapshotDataSchema }),
   z.object({ type: z.literal("error"), v: z.number(), data: ErrorDataSchema }),
   z.object({ type: z.literal("server.draining"), v: z.number(), data: z.any() }),

@@ -2,13 +2,19 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext';
-import { UserPlus, Sparkles, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
+import { UserPlus, Sparkles, AlertCircle, Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
-const registerSchema = z.object({
-  email: z.string().email('Email không đúng định dạng'),
-  password: z.string().min(8, 'Mật khẩu phải có ít nhất 8 ký tự'),
-  displayName: z.string().min(2, 'Tên hiển thị phải có ít nhất 2 ký tự').max(50, 'Tên quá dài'),
-});
+const registerSchema = z
+  .object({
+    email: z.string().email('Email không đúng định dạng'),
+    password: z.string().min(8, 'Mật khẩu phải có ít nhất 8 ký tự'),
+    confirmPassword: z.string().min(1, 'Vui lòng xác nhận lại mật khẩu'),
+    displayName: z.string().min(2, 'Tên hiển thị phải có ít nhất 2 ký tự').max(50, 'Tên quá dài'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
+  });
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -16,20 +22,35 @@ export const RegisterPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [displayName, setDisplayName] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; password?: string; displayName?: string; general?: string }>({});
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+    confirmPassword?: string;
+    displayName?: string;
+    general?: string;
+  }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
 
-    const validation = registerSchema.safeParse({ email, password, displayName });
+    const validation = registerSchema.safeParse({ email, password, confirmPassword, displayName });
     if (!validation.success) {
-      const fieldErrors: { email?: string; password?: string; displayName?: string } = {};
+      const fieldErrors: {
+        email?: string;
+        password?: string;
+        confirmPassword?: string;
+        displayName?: string;
+      } = {};
       validation.error.errors.forEach((err) => {
         if (err.path[0] === 'email') fieldErrors.email = err.message;
         if (err.path[0] === 'password') fieldErrors.password = err.message;
+        if (err.path[0] === 'confirmPassword') fieldErrors.confirmPassword = err.message;
         if (err.path[0] === 'displayName') fieldErrors.displayName = err.message;
       });
       setErrors(fieldErrors);
@@ -129,20 +150,64 @@ export const RegisterPage: React.FC = () => {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
               Mật khẩu (tối thiểu 8 ký tự)
             </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className={`w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
-                errors.password
-                  ? 'border-red-500 focus:ring-red-500/30'
-                  : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
-              }`}
-              autoComplete="new-password"
-              disabled={isSubmitting}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className={`w-full px-4 py-2.5 pr-11 rounded-xl bg-slate-800/80 border text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                  errors.password
+                    ? 'border-red-500 focus:ring-red-500/30'
+                    : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
+                }`}
+                autoComplete="new-password"
+                disabled={isSubmitting}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                disabled={isSubmitting}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 transition-colors"
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             {errors.password && <p className="text-xs text-red-400 mt-1">{errors.password}</p>}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Xác nhận mật khẩu
+            </label>
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                className={`w-full px-4 py-2.5 pr-11 rounded-xl bg-slate-800/80 border text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                  errors.confirmPassword
+                    ? 'border-red-500 focus:ring-red-500/30'
+                    : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
+                }`}
+                autoComplete="new-password"
+                disabled={isSubmitting}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                disabled={isSubmitting}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 transition-colors"
+                aria-label={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'}
+              >
+                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {errors.confirmPassword && (
+              <p className="text-xs text-red-400 mt-1">{errors.confirmPassword}</p>
+            )}
           </div>
 
           <button

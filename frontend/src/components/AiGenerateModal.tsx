@@ -12,6 +12,7 @@ import {
 import type { components } from '../types/api';
 
 type QuestionDraft = {
+  id?: string;
   content: string;
   type: 'single' | 'multiple' | 'true_false';
   time_limit_s: number;
@@ -24,7 +25,12 @@ type QuestionDraft = {
 interface AiGenerateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onImportQuestions: (questions: QuestionDraft[], quizTitle?: string) => void;
+  onImportQuestions: (
+    questions: QuestionDraft[],
+    quizTitle?: string,
+    quizId?: string,
+    unselectedQuestionIds?: string[]
+  ) => void;
 }
 
 export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
@@ -44,6 +50,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [generatedQuestions, setGeneratedQuestions] = useState<QuestionDraft[]>([]);
+  const [generatedQuizId, setGeneratedQuizId] = useState<string | null>(null);
   const [generatedTitle, setGeneratedTitle] = useState<string>('');
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
 
@@ -54,8 +61,20 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selected = e.target.files[0];
-      if (selected.type !== 'application/pdf') {
-        setErrorMsg('Chỉ chấp nhận tệp định dạng PDF.');
+      const lowerName = selected.name.toLowerCase();
+      const allowedTypes = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'text/plain',
+      ];
+      const hasAllowedExt =
+        lowerName.endsWith('.pdf') ||
+        lowerName.endsWith('.doc') ||
+        lowerName.endsWith('.docx') ||
+        lowerName.endsWith('.txt');
+      if (!allowedTypes.includes(selected.type) && !hasAllowedExt) {
+        setErrorMsg('Chỉ chấp nhận tệp định dạng PDF, DOC, DOCX hoặc TXT.');
         return;
       }
       if (selected.size > 10 * 1024 * 1024) {
@@ -69,14 +88,14 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
 
   const handleStartGeneration = async () => {
     if (!file && !notes.trim()) {
-      setErrorMsg('Vui lòng nhập chủ đề hoặc chọn một tệp PDF tài liệu.');
+      setErrorMsg('Vui lòng nhập chủ đề hoặc chọn một tệp tài liệu (PDF, DOC, DOCX, TXT).');
       return;
     }
 
     setIsProcessing(true);
     setErrorMsg(null);
     setProgressPercent(15);
-    setProgressStep(file ? 'Đang tải tệp PDF lên máy chủ...' : 'Đang gửi yêu cầu lên máy chủ...');
+    setProgressStep(file ? 'Đang tải tệp tài liệu lên máy chủ...' : 'Đang gửi yêu cầu lên máy chủ...');
 
     try {
       const formData = new FormData();
@@ -160,6 +179,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                 if (quizRes.ok) {
                   const quizData = await quizRes.json();
                   const questions: QuestionDraft[] = (quizData.questions || []).map((q: any) => ({
+                    id: q.id,
                     content: q.content,
                     type: q.type || 'single',
                     time_limit_s: q.time_limit_s || 20,
@@ -173,8 +193,12 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                   }));
 
                   setGeneratedQuestions(questions);
+                  setGeneratedQuizId(event.quiz_id || quizData.id || null);
                   setGeneratedTitle(
-                    quizData.title || (file ? file.name.replace('.pdf', '') : notes.trim().slice(0, 50) || 'AI Quiz')
+                    quizData.title ||
+                      (file
+                        ? file.name.replace(/\.(pdf|docx?|txt)$/i, '')
+                        : notes.trim().slice(0, 50) || 'AI Quiz')
                   );
                   setSelectedIndices(new Set(questions.map((_, idx) => idx)));
                 }
@@ -207,7 +231,11 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
 
   const handleConfirmImport = () => {
     const approved = generatedQuestions.filter((_, idx) => selectedIndices.has(idx));
-    onImportQuestions(approved, generatedTitle);
+    const unselectedIds = generatedQuestions
+      .filter((_, idx) => !selectedIndices.has(idx))
+      .map((q) => q.id)
+      .filter((id): id is string => Boolean(id));
+    onImportQuestions(approved, generatedTitle, generatedQuizId || undefined, unselectedIds);
     onClose();
   };
 
@@ -253,7 +281,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,.doc,.docx,.txt"
                   onChange={handleFileChange}
                   className="hidden"
                   disabled={isProcessing}
@@ -298,7 +326,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isProcessing}
-                    title="Chọn tệp tài liệu PDF nếu không muốn nhập chủ đề"
+                    title="Chọn tệp tài liệu (PDF, DOC, DOCX, TXT) nếu không muốn nhập chủ đề"
                     className="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-indigo-500/60 flex items-center justify-center text-slate-300 hover:text-white transition-all flex-shrink-0 disabled:opacity-50"
                   >
                     <Upload className="w-5 h-5" />

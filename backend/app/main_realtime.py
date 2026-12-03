@@ -10,12 +10,16 @@ Chịu trách nhiệm:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import signal
 import threading
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Query, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -30,10 +34,66 @@ from app.core.redis import create_redis
 from app.realtime.connection_manager import ConnectionManager
 from app.realtime.handlers import MessageHandler
 from app.realtime.snapshot import build_game_snapshot
+from app.repositories import game_repository
 
 log = logging.getLogger("app.realtime")
 
 _DEMO_HTML_PATH = Path(__file__).parent / "static" / "demo.html"
+_HOST_LOBBY_GRACE_SECONDS = 12
+_host_disconnect_tasks: dict[str, asyncio.Task[None]] = {}
+
+
+async def _cancel_lobby_after_grace(
+    game_id: str,
+    host_id: str,
+    pin: str,
+    redis: Any,
+    session_factory: Any,
+) -> None:
+    """Hủy phòng lobby và kick toàn bộ player nếu Host mất kết nối quá thời gian chờ."""
+    try:
+        await asyncio.sleep(_HOST_LOBBY_GRACE_SECONDS)
+        if await redis.exists(f"game:{game_id}:presence:{host_id}"):
+            return
+        state = await redis.hgetall(f"game:{game_id}:state")
+        if not state or state.get("status") != "lobby":
+            return
+
+        async with session_factory() as session:
+            async with session.begin():
+                await game_repository.update_session_status(
+                    session,
+                    uuid.UUID(game_id),
+                    "cancelled",
+                    ended_at=datetime.now(UTC),
+                )
+
+        if pin:
+            await redis.delete(f"pin:{pin}", f"game:{game_id}:state")
+        else:
+            await redis.delete(f"game:{game_id}:state")
+
+        await redis.publish(
+            f"game:{game_id}",
+            json.dumps(
+                {
+                    "type": "game.cancelled",
+                    "v": 1,
+                    "data": {"reason": "Host đã rời phòng đấu."},
+                }
+            ),
+        )
+        log.info(
+            "Đã tự động hủy phòng lobby %s do Host mất kết nối quá %ds",
+            game_id,
+            _HOST_LOBBY_GRACE_SECONDS,
+        )
+    except asyncio.CancelledError:
+        return
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Lỗi khi tự động hủy phòng %s sau khi Host mất kết nối: %s", game_id, exc)
+    finally:
+        _host_disconnect_tasks.pop(game_id, None)
 
 
 @asynccontextmanager
@@ -177,12 +237,8 @@ async def game_websocket(
 
     # 2. Kiểm tra trạng thái trận từ Redis
     state = await redis.hgetall(f"game:{game_id}:state")  # type: ignore[misc]
-    if not state:
-        await ws.close(code=4003, reason="GAME_ENDED")
-        return
-
-    status = state.get("status")
-    if status == "finished":
+    status = state.get("status") if state else None
+    if not state or status in ("finished", "cancelled"):
         await ws.close(code=4003, reason="GAME_ENDED")
         return
 
@@ -232,6 +288,10 @@ async def game_websocket(
     )
     # Đánh dấu trạng thái online ban đầu (TTL 45s, làm mới định kỳ qua heartbeat 15s - FR-GAME-18)
     await redis.set(f"game:{game_id}:presence:{client_id}", "1", ex=45)
+    if is_host:
+        pending_task = _host_disconnect_tasks.pop(game_id, None)
+        if pending_task and not pending_task.done():
+            pending_task.cancel()
 
     try:
         # 5. Gửi snapshot trạng thái hiện tại ngay sau khi kết nối thành công (FR-GAME-17)
@@ -294,3 +354,18 @@ async def game_websocket(
         WS_CONNECTIONS.dec()
         await redis.delete(f"game:{game_id}:presence:{client_id}")
         await manager.disconnect(game_id, client_id)
+        if is_host and not getattr(app.state, "is_draining", False):
+            cur_state = await redis.hgetall(f"game:{game_id}:state")
+            if cur_state and cur_state.get("status") == "lobby":
+                old_task = _host_disconnect_tasks.pop(game_id, None)
+                if old_task and not old_task.done():
+                    old_task.cancel()
+                _host_disconnect_tasks[game_id] = asyncio.create_task(
+                    _cancel_lobby_after_grace(
+                        game_id=game_id,
+                        host_id=client_id,
+                        pin=str(cur_state.get("pin", "")),
+                        redis=redis,
+                        session_factory=app.state.session_factory,
+                    )
+                )

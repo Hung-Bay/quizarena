@@ -108,7 +108,8 @@ type Action =
   | { type: "UPDATE_TIMER"; payload: { remainingSeconds: number; progressRatio: number } }
   | { type: "QUESTION_RESULT"; payload: QuestionResultData }
   | { type: "GAME_FINISHED"; payload: GameFinishedData }
-  | { type: "PLAYER_KICKED" };
+  | { type: "PLAYER_KICKED" }
+  | { type: "GAME_CANCELLED"; payload?: string };
 
 function gameReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
@@ -284,6 +285,13 @@ function gameReducer(state: GameState, action: Action): GameState {
         ...state,
         connectionStatus: "kicked",
         errorMessage: "Bạn đã bị Host loại khỏi phòng thi.",
+      };
+
+    case "GAME_CANCELLED":
+      return {
+        ...state,
+        connectionStatus: "kicked",
+        errorMessage: action.payload || "Host đã rời phòng đấu.",
       };
 
     default:
@@ -493,8 +501,22 @@ export function useGameSocket(
             break;
 
           case "player.kicked":
+            ws.onclose = null;
             dispatch({ type: "PLAYER_KICKED" });
             ws.close(4002, "KICKED");
+            break;
+
+          case "game.cancelled":
+            ws.onclose = null;
+            stopMonotonicTimer();
+            dispatch({
+              type: "GAME_CANCELLED",
+              payload:
+                env.data && typeof env.data.reason === "string"
+                  ? env.data.reason
+                  : "Host đã rời phòng đấu.",
+            });
+            ws.close(4003, "GAME_ENDED");
             break;
 
           case "server.draining": {
