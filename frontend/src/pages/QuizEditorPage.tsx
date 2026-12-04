@@ -39,6 +39,7 @@ export const QuizEditorPage: React.FC = () => {
   const [visibility, setVisibility] = useState<'private' | 'unlisted' | 'public'>('private');
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<number>(0);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null
@@ -180,12 +181,14 @@ export const QuizEditorPage: React.FC = () => {
   };
 
   const handleSaveQuiz = async (publish: boolean = false) => {
+    if (isSaving) return;
     setFeedbackMsg(null);
     if (!title.trim()) {
       setFeedbackMsg({ type: 'error', text: 'Vui lòng nhập tiêu đề cho bộ Quiz.' });
       return;
     }
 
+    setIsSaving(true);
     try {
       let targetQuizId = id;
 
@@ -253,6 +256,10 @@ export const QuizEditorPage: React.FC = () => {
       }
 
       await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+      if (publish) {
+        navigate('/quizzes');
+        return;
+      }
       if (isNew && targetQuizId) {
         navigate(`/quizzes/${targetQuizId}/edit`, { replace: true });
       }
@@ -261,11 +268,39 @@ export const QuizEditorPage: React.FC = () => {
         type: 'error',
         text: err?.message || 'Có lỗi xảy ra khi lưu hoặc xuất bản bộ Quiz.',
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const handleImportAiQuestions = (aiQuestions: QuestionItem[]) => {
-    setQuestions((prev) => [...prev, ...aiQuestions]);
+  const handleImportAiQuestions = async (
+    aiQuestions: QuestionItem[],
+    aiTitle?: string,
+    aiQuizId?: string,
+    unselectedQuestionIds?: string[]
+  ) => {
+    try {
+      // Quiz mới: dùng luôn bản nháp worker đã tạo (đã có tiêu đề/mô tả/câu hỏi), tránh tạo bản nháp trống thừa
+      if (isNew && aiQuizId) {
+        for (const qid of unselectedQuestionIds || []) {
+          await apiRequest(`/api/v1/quizzes/${aiQuizId}/questions/${qid}`, { method: 'DELETE' });
+        }
+        await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+        navigate(`/quizzes/${aiQuizId}/edit`, { replace: true });
+        return;
+      }
+
+      // Quiz đang sửa: gộp câu hỏi vào đây và xóa bản nháp AI thừa
+      if (aiQuizId && aiQuizId !== id) {
+        await apiRequest(`/api/v1/quizzes/${aiQuizId}`, { method: 'DELETE' }).catch(() => undefined);
+        await queryClient.invalidateQueries({ queryKey: ['quizzes'] });
+      }
+    } catch (err: any) {
+      setFeedbackMsg({ type: 'error', text: err?.message || 'Không thể áp dụng bộ câu hỏi AI.' });
+      return;
+    }
+    if (!title.trim() && aiTitle) setTitle(aiTitle);
+    setQuestions((prev) => [...prev, ...aiQuestions.map(({ id: _id, ...q }) => ({ ...q }))]);
     setActiveTab(questions.length);
     setFeedbackMsg({
       type: 'success',
@@ -318,7 +353,8 @@ export const QuizEditorPage: React.FC = () => {
 
             <button
               onClick={() => handleSaveQuiz(false)}
-              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors"
+              disabled={isSaving}
+              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4 text-indigo-400" />
               <span>Lưu nháp</span>
@@ -326,9 +362,10 @@ export const QuizEditorPage: React.FC = () => {
 
             <button
               onClick={() => handleSaveQuiz(true)}
-              className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all"
+              disabled={isSaving}
+              className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Send className="w-4 h-4" />
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               <span>Xuất Bản</span>
             </button>
           </div>

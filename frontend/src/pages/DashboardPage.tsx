@@ -37,17 +37,19 @@ export const DashboardPage: React.FC = () => {
             <div className="hidden sm:flex items-center gap-2 text-sm text-slate-400 bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-700/60">
               <User className="w-4 h-4 text-indigo-400" />
               <span className="font-medium text-slate-200">{user?.display_name || user?.email}</span>
-              {user?.roles?.includes('ADMIN') && (
-                <Link
-                  to="/admin"
-                  className="px-2 py-0.5 text-xs font-bold rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition flex items-center gap-1"
-                  title="Trang Quản trị Hệ thống"
-                >
-                  <Shield className="w-3 h-3 text-amber-400" />
-                  <span>ADMIN PANEL</span>
-                </Link>
-              )}
             </div>
+
+            {user?.roles?.includes('ADMIN') && (
+              <Link
+                to="/admin"
+                className="px-2 py-1.5 text-xs font-bold rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition flex items-center gap-1"
+                title="Trang Quản trị Hệ thống"
+              >
+                <Shield className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">ADMIN PANEL</span>
+                <span className="sm:hidden">ADMIN</span>
+              </Link>
+            )}
 
             <button
               onClick={handleLogout}
@@ -74,7 +76,7 @@ export const DashboardPage: React.FC = () => {
 
         {/* Action cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/50 transition-all group">
+          <Link to="/join" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-amber-600/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4 group-hover:scale-105 transition-transform">
               <Gamepad2 className="w-6 h-6" />
             </div>
@@ -82,15 +84,12 @@ export const DashboardPage: React.FC = () => {
             <p className="text-slate-400 text-sm mb-4">
               Nhập mã PIN 6 số hoặc quét mã QR để tham gia phòng thi đấu của Host.
             </p>
-            <Link
-              to="/join"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-amber-400 hover:text-amber-300"
-            >
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-400 hover:text-amber-300">
               Nhập PIN tham gia &rarr;
-            </Link>
-          </div>
+            </span>
+          </Link>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/50 transition-all group">
+          <Link to="/quizzes/new" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4 group-hover:scale-105 transition-transform">
               <PlusCircle className="w-6 h-6" />
             </div>
@@ -98,15 +97,12 @@ export const DashboardPage: React.FC = () => {
             <p className="text-slate-400 text-sm mb-4">
               Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ chủ đề hoặc tài liệu.
             </p>
-            <Link
-              to="/quizzes/new"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300"
-            >
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300">
               Bắt đầu soạn câu hỏi &rarr;
-            </Link>
-          </div>
+            </span>
+          </Link>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/50 transition-all group">
+          <Link to="/quizzes" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:scale-105 transition-transform">
               <Play className="w-6 h-6" />
             </div>
@@ -114,15 +110,12 @@ export const DashboardPage: React.FC = () => {
             <p className="text-slate-400 text-sm mb-4">
               Khởi tạo phòng đấu thời gian thực với mã PIN và mã QR để người chơi tham gia.
             </p>
-            <Link
-              to="/quizzes"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400 hover:text-emerald-300"
-            >
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400 hover:text-emerald-300">
               Chọn Quiz để Host &rarr;
-            </Link>
-          </div>
+            </span>
+          </Link>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-cyan-500/50 transition-all group">
+          <Link to="/history" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-cyan-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-cyan-600/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4 group-hover:scale-105 transition-transform">
               <Sparkles className="w-6 h-6" />
             </div>
@@ -130,13 +123,10 @@ export const DashboardPage: React.FC = () => {
             <p className="text-slate-400 text-sm mb-4">
               Xem nhận xét tự động theo chủ đề, phát hiện lỗ hổng kiến thức và câu hỏi bẫy.
             </p>
-            <Link
-              to="/history"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 hover:text-cyan-300"
-            >
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-400 hover:text-cyan-300">
               Xem lịch sử trận đấu &rarr;
-            </Link>
-          </div>
+            </span>
+          </Link>
         </div>
 
         {/* User Info & Security Status */}

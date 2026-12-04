@@ -149,7 +149,7 @@ def validate_question_data(
             )
 
     # 8. Kiểm tra source_ref nếu có ràng buộc số trang tài liệu (cho AI pipeline AG-5)
-    if max_doc_pages is not None and source_ref:
+    if max_doc_pages is not None and max_doc_pages > 0 and source_ref:
         # Tìm số nguyên đầu tiên trong source_ref (ví dụ: "Trang 45" -> 45)
         import re
 
