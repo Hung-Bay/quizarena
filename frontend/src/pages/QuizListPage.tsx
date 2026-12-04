@@ -98,6 +98,15 @@ export const QuizListPage: React.FC = () => {
     },
   });
 
+  const deleteQuizMutation = useMutation({
+    mutationFn: (quizId: string) =>
+      apiRequest(`/api/v1/quizzes/${quizId}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quizzes'] }),
+    onError: (err: any) => {
+      setActionError(err?.message || 'Không thể xóa bộ Quiz này.');
+    },
+  });
+
   const handleImportFromAi = async (
     questions: any[],
     quizTitle?: string,
@@ -310,6 +319,23 @@ export const QuizListPage: React.FC = () => {
                       <Edit className="w-3.5 h-3.5 text-indigo-400" />
                       <span>Sửa</span>
                     </Link>
+
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Xóa bộ quiz "${quiz.title}"? Hành động này không thể hoàn tác.`)) {
+                          deleteQuizMutation.mutate(quiz.id);
+                        }
+                      }}
+                      disabled={deleteQuizMutation.isPending && deleteQuizMutation.variables === quiz.id}
+                      className="p-2 rounded-xl bg-slate-800 hover:bg-red-600/20 text-slate-400 hover:text-red-400 transition-colors disabled:opacity-50"
+                      title="Xóa bộ quiz"
+                    >
+                      {deleteQuizMutation.isPending && deleteQuizMutation.variables === quiz.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
 
                     <button
                       onClick={() => createGameMutation.mutate(quiz.id)}

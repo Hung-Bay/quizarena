@@ -99,7 +99,7 @@ export const PlayerGamePage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col justify-between select-none touch-manipulation overflow-hidden">
+    <div className="min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col justify-between select-none touch-manipulation overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
       {/* 1. Header cố định */}
       <header className="px-4 py-3 bg-slate-900/80 backdrop-blur border-b border-slate-800 flex items-center justify-between z-10">
         <div className="flex items-center gap-3">
@@ -204,7 +204,7 @@ export const PlayerGamePage: React.FC = () => {
             </div>
 
             {/* 4 Nút màu cảm ứng lớn cho điện thoại */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 flex-1 min-h-[50vh]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 flex-1">
               {state.currentQuestion.options.map((opt, idx) => {
                 const style = OPTION_STYLES[idx % OPTION_STYLES.length];
                 const Icon = style.icon;
@@ -216,7 +216,7 @@ export const PlayerGamePage: React.FC = () => {
                     key={opt.id}
                     disabled={isDisabled}
                     onClick={() => playerSubmitAnswer(opt.id)}
-                    className={`relative rounded-3xl p-4 flex flex-col items-center justify-center gap-2 text-center transition-all shadow-lg active:scale-95 cursor-pointer border ${
+                    className={`relative rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 min-h-[68px] flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-2 text-left sm:text-center transition-all shadow-lg active:scale-95 cursor-pointer border ${
                       style.bg
                     } ${style.border} ${
                       isSelected
@@ -226,8 +226,8 @@ export const PlayerGamePage: React.FC = () => {
                         : ""
                     }`}
                   >
-                    <Icon className="w-10 h-10 sm:w-12 sm:h-12 drop-shadow" />
-                    <span className="text-sm sm:text-base font-bold line-clamp-3">
+                    <Icon className="w-7 h-7 sm:w-12 sm:h-12 shrink-0 drop-shadow" />
+                    <span className="text-sm sm:text-base font-bold line-clamp-3 pr-6 sm:pr-0">
                       {opt.content}
                     </span>
                     {isSelected && (
