@@ -94,6 +94,9 @@ async def register(
                 session, email=email, password_hash=password_hash, display_name=display_name
             )
             await users.add_role(session, user.id, role_id)
+            host_role_id = await users.role_id_by_name(session, RoleName.HOST.value)
+            if host_role_id is not None:
+                await users.add_role(session, user.id, host_role_id)
     except IntegrityError as exc:
         if "uq_users_email" in str(exc.orig):
             # Bắt lỗi ở DB (không SELECT trước rồi INSERT) để hai request đăng ký cùng lúc vẫn chỉ một thành công
@@ -102,8 +105,11 @@ async def register(
             ) from exc
         raise
 
+    assigned_roles = [RoleName.PLAYER.value]
+    if host_role_id is not None:
+        assigned_roles.append(RoleName.HOST.value)
     return UserOut(
-        id=user.id, email=user.email, display_name=user.display_name, roles=[RoleName.PLAYER.value]
+        id=user.id, email=user.email, display_name=user.display_name, roles=assigned_roles
     )
 
 
@@ -401,6 +407,9 @@ async def login_with_google(session: AsyncSession, *, id_token: str) -> LoginRes
                     "Hệ thống chưa nạp dữ liệu vai trò", code="RBAC_NOT_SEEDED", status_code=500
                 )
             await users.add_role(session, user.id, role_id)
+            host_role_id = await users.role_id_by_name(session, RoleName.HOST.value)
+            if host_role_id is not None:
+                await users.add_role(session, user.id, host_role_id)
 
         if not user.is_active:
             raise AppError("Tài khoản đã bị khóa", code="ACCOUNT_DISABLED", status_code=403)

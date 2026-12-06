@@ -194,30 +194,55 @@ export const QuizListPage: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <button
+              disabled={!isHostOrAdmin}
               onClick={() => {
+                if (!isHostOrAdmin) return;
                 setPublicError(null);
                 setIsPublicModalOpen(true);
               }}
-              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
+              title={isHostOrAdmin ? 'Kho Quiz Public' : 'Cần quyền Host'}
+              className={`py-2 px-3.5 rounded-xl bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors ${
+                isHostOrAdmin ? 'hover:bg-slate-700' : 'opacity-40 cursor-not-allowed'
+              }`}
             >
               <Globe className="w-4 h-4 text-emerald-400" />
               <span className="hidden sm:inline">Kho Quiz Public</span>
             </button>
             <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
+              disabled={!isHostOrAdmin}
+              onClick={() => {
+                if (!isHostOrAdmin) return;
+                setIsAiModalOpen(true);
+              }}
+              title={isHostOrAdmin ? 'Sinh bằng AI' : 'Cần quyền Host'}
+              className={`py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all ${
+                isHostOrAdmin
+                  ? 'hover:from-indigo-500 hover:to-cyan-500'
+                  : 'opacity-40 cursor-not-allowed grayscale'
+              }`}
             >
               <Sparkles className="w-4 h-4" />
               <span className="hidden sm:inline">Sinh bằng AI</span>
             </button>
-            <Link
-              to="/quizzes/new"
-              title="Soạn mới"
-              className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
-            >
-              <PlusCircle className="w-4 h-4 text-indigo-400" />
-              <span className="hidden sm:inline">Soạn Mới</span>
-            </Link>
+            {isHostOrAdmin ? (
+              <Link
+                to="/quizzes/new"
+                title="Soạn mới"
+                className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
+              >
+                <PlusCircle className="w-4 h-4 text-indigo-400" />
+                <span className="hidden sm:inline">Soạn Mới</span>
+              </Link>
+            ) : (
+              <button
+                disabled
+                title="Cần quyền Host"
+                className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 opacity-40 cursor-not-allowed"
+              >
+                <PlusCircle className="w-4 h-4 text-slate-400" />
+                <span className="hidden sm:inline">Soạn Mới</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
