@@ -1,11 +1,15 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, PlusCircle, Play, Shield, User, Sparkles, Gamepad2 } from 'lucide-react';
+import { LogOut, PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const isHostOrAdmin = Boolean(
+    user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -89,18 +93,38 @@ export const DashboardPage: React.FC = () => {
             </span>
           </Link>
 
-          <Link to="/quizzes/new" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/50 transition-all group">
-            <div className="w-12 h-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4 group-hover:scale-105 transition-transform">
-              <PlusCircle className="w-6 h-6" />
+          {isHostOrAdmin ? (
+            <Link to="/quizzes/new" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/50 transition-all group">
+              <div className="w-12 h-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4 group-hover:scale-105 transition-transform">
+                <PlusCircle className="w-6 h-6" />
+              </div>
+              <h2 className="text-lg font-bold text-white mb-2">Soạn Quiz Mới</h2>
+              <p className="text-slate-400 text-sm mb-4">
+                Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ chủ đề hoặc tài liệu.
+              </p>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300">
+                Bắt đầu soạn câu hỏi &rarr;
+              </span>
+            </Link>
+          ) : (
+            <div className="relative bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 opacity-60 cursor-not-allowed select-none">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                  <Lock className="w-3 h-3" /> Cần quyền Host
+                </span>
+              </div>
+              <h2 className="text-lg font-bold text-slate-300 mb-2">Soạn Quiz Mới</h2>
+              <p className="text-slate-500 text-sm mb-4">
+                Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ chủ đề hoặc tài liệu.
+              </p>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500">
+                Đã khóa (Chưa có quyền Host)
+              </span>
             </div>
-            <h2 className="text-lg font-bold text-white mb-2">Soạn Quiz Mới</h2>
-            <p className="text-slate-400 text-sm mb-4">
-              Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ chủ đề hoặc tài liệu.
-            </p>
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300">
-              Bắt đầu soạn câu hỏi &rarr;
-            </span>
-          </Link>
+          )}
 
           <Link to="/quizzes" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:scale-105 transition-transform">
