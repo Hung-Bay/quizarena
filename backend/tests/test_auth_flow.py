@@ -124,7 +124,7 @@ async def test_dang_ky_thanh_cong(client, db):
     body = r.json()
     assert body["email"] == email
     assert body["display_name"] == "An"
-    assert body["roles"] == ["PLAYER"]
+    assert set(body["roles"]) == {"PLAYER", "HOST"}
     assert "password" not in r.text and "hash" not in r.text
 
     (row,) = await db("SELECT password_hash FROM users WHERE email = :e", e=email)
@@ -185,8 +185,16 @@ async def test_dang_nhap_tra_access_token_dung_noi_dung(client):
     assert body["expires_in"] == get_settings().access_token_minutes * 60
     claims = decode_token(body["access_token"], expected_type="access")
     assert claims["sub"] == body["user"]["id"]
-    assert claims["roles"] == ["PLAYER"]
-    assert claims["permissions"] == ["game:play", "history:read_own", "quiz:read_public"]
+    assert set(claims["roles"]) == {"PLAYER", "HOST"}
+    assert set(claims["permissions"]) == {
+        "game:host_own",
+        "game:play",
+        "history:read_own",
+        "quiz:ai_generate",
+        "quiz:read_public",
+        "quiz:write_own",
+        "report:read_own_games",
+    }
     assert claims["ver"] == 0
 
 
@@ -258,7 +266,7 @@ async def test_refresh_xoay_vong_va_cung_family(client, db):
     r2 = refresh_cookie(resp)["refresh_token"].value
     assert r2 != r1
     claims = decode_token(resp.json()["access_token"], expected_type="access")
-    assert claims["roles"] == ["PLAYER"]
+    assert set(claims["roles"]) == {"PLAYER", "HOST"}
 
     rows = await db(
         "SELECT t.token_hash, t.family_id, t.revoked_at FROM refresh_tokens t "
@@ -370,7 +378,7 @@ async def test_get_me_thanh_cong(client):
     assert me_resp.status_code == 200
     body = me_resp.json()
     assert body["email"] == email
-    assert body["roles"] == ["PLAYER"]
+    assert set(body["roles"]) == {"PLAYER", "HOST"}
 
 
 async def test_get_me_thieu_token_hoac_token_sai(client):

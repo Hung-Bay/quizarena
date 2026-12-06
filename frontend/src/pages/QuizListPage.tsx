@@ -38,10 +38,15 @@ export const QuizListPage: React.FC = () => {
   const [publicError, setPublicError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const isHostOrAdmin = Boolean(
+    user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
+  );
+
   // Lấy danh sách Quiz
   const { data: quizzes, isLoading, error } = useQuery<QuizItem[]>({
     queryKey: ['quizzes'],
     queryFn: () => apiRequest<QuizItem[]>('/api/v1/quizzes'),
+    enabled: isHostOrAdmin,
   });
 
   // Lấy danh sách Quiz Public từ các tài khoản khác
@@ -189,29 +194,55 @@ export const QuizListPage: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <button
+              disabled={!isHostOrAdmin}
               onClick={() => {
+                if (!isHostOrAdmin) return;
                 setPublicError(null);
                 setIsPublicModalOpen(true);
               }}
-              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
+              title={isHostOrAdmin ? 'Kho Quiz Public' : 'Cần quyền Host'}
+              className={`py-2 px-3.5 rounded-xl bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors ${
+                isHostOrAdmin ? 'hover:bg-slate-700' : 'opacity-40 cursor-not-allowed'
+              }`}
             >
               <Globe className="w-4 h-4 text-emerald-400" />
               <span className="hidden sm:inline">Kho Quiz Public</span>
             </button>
             <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
+              disabled={!isHostOrAdmin}
+              onClick={() => {
+                if (!isHostOrAdmin) return;
+                setIsAiModalOpen(true);
+              }}
+              title={isHostOrAdmin ? 'Sinh bằng AI' : 'Cần quyền Host'}
+              className={`py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all ${
+                isHostOrAdmin
+                  ? 'hover:from-indigo-500 hover:to-cyan-500'
+                  : 'opacity-40 cursor-not-allowed grayscale'
+              }`}
             >
               <Sparkles className="w-4 h-4" />
               <span className="hidden sm:inline">Sinh bằng AI</span>
             </button>
-            <Link
-              to="/quizzes/new"
-              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
-            >
-              <PlusCircle className="w-4 h-4 text-indigo-400" />
-              <span>Soạn Mới</span>
-            </Link>
+            {isHostOrAdmin ? (
+              <Link
+                to="/quizzes/new"
+                title="Soạn mới"
+                className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
+              >
+                <PlusCircle className="w-4 h-4 text-indigo-400" />
+                <span className="hidden sm:inline">Soạn Mới</span>
+              </Link>
+            ) : (
+              <button
+                disabled
+                title="Cần quyền Host"
+                className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 opacity-40 cursor-not-allowed"
+              >
+                <PlusCircle className="w-4 h-4 text-slate-400" />
+                <span className="hidden sm:inline">Soạn Mới</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -230,7 +261,18 @@ export const QuizListPage: React.FC = () => {
           </div>
         )}
 
-        {isLoading ? (
+        {!isHostOrAdmin || (error as { status?: number } | null)?.status === 403 ? (
+          <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center text-amber-300 flex flex-col items-center gap-3 max-w-md mx-auto">
+            <AlertCircle className="w-8 h-8 text-amber-400" />
+            <p className="font-semibold">Bạn không có quyền để tạo quiz hoặc mở phòng đấu.</p>
+            <Link
+              to="/dashboard"
+              className="mt-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors"
+            >
+              Về Trang Chủ
+            </Link>
+          </div>
+        ) : isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
             <p className="text-sm">Đang tải danh sách Quiz...</p>

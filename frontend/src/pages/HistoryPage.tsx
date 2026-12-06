@@ -350,7 +350,7 @@ export const HistoryPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center justify-between pt-3 border-t border-slate-800/80 mt-2">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-500 flex-shrink-0 mr-3">
                         <Calendar className="w-3.5 h-3.5" />
                         <span>{new Date(game.created_at).toLocaleDateString('vi-VN')}</span>
                       </div>
