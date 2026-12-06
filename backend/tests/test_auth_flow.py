@@ -186,7 +186,15 @@ async def test_dang_nhap_tra_access_token_dung_noi_dung(client):
     claims = decode_token(body["access_token"], expected_type="access")
     assert claims["sub"] == body["user"]["id"]
     assert set(claims["roles"]) == {"PLAYER", "HOST"}
-    assert claims["permissions"] == ["game:play", "history:read_own", "quiz:read_public"]
+    assert set(claims["permissions"]) == {
+        "game:host_own",
+        "game:play",
+        "history:read_own",
+        "quiz:ai_generate",
+        "quiz:read_public",
+        "quiz:write_own",
+        "report:read_own_games",
+    }
     assert claims["ver"] == 0
 
 
