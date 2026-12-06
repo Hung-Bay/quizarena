@@ -62,3 +62,19 @@ class ChangePasswordRequest(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(min_length=10)
+
+
+class VerifyOtpRequest(BaseModel):
+    challenge_id: str = Field(min_length=8, max_length=128)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class LoginChallengeResponse(BaseModel):
+    requires_otp: bool = True
+    challenge_id: str
+    masked_email: str
+    expires_in: int

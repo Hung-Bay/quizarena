@@ -16,12 +16,15 @@ from app.models import User
 from app.repositories import user_repository as users
 from app.schemas.auth import (
     ChangePasswordRequest,
+    GoogleLoginRequest,
+    LoginChallengeResponse,
     LoginRequest,
     LoginResponse,
     MessageResponse,
     RegisterRequest,
     TokenResponse,
     UserOut,
+    VerifyOtpRequest,
 )
 from app.services import auth as auth_service
 
@@ -90,18 +93,9 @@ async def register(body: RegisterRequest, session: Session) -> UserOut:
     )
 
 
-@router.post("/login", response_model=LoginResponse)
-async def login(
-    request: Request,
-    body: LoginRequest,
-    response: Response,
-    session: Session,
-    redis: RedisClient,
+def _finalize_login_response(
+    request: Request, response: Response, result: auth_service.LoginResult
 ) -> LoginResponse:
-    client_ip = get_client_ip(request)
-    result = await auth_service.login(
-        session, redis, email=body.email, password=body.password, client_ip=client_ip
-    )
     _set_refresh_cookie(response, result.tokens.refresh_token)
     user_roles = [str(r).upper() for r in result.user.roles]
     if "ADMIN" in user_roles:
@@ -113,6 +107,56 @@ async def login(
         expires_in=result.tokens.expires_in,
         user=result.user,
     )
+
+
+@router.post("/login", response_model=LoginResponse | LoginChallengeResponse)
+async def login(
+    request: Request,
+    body: LoginRequest,
+    response: Response,
+    session: Session,
+    redis: RedisClient,
+) -> LoginResponse | LoginChallengeResponse:
+    client_ip = get_client_ip(request)
+    result = await auth_service.login(
+        session, redis, email=body.email, password=body.password, client_ip=client_ip
+    )
+    if get_settings().email_otp_enabled:
+        challenge_id, masked_email, expires_in = await auth_service.create_email_otp_challenge(
+            redis, user_id=result.user.id, email=result.user.email
+        )
+        return LoginChallengeResponse(
+            requires_otp=True,
+            challenge_id=challenge_id,
+            masked_email=masked_email,
+            expires_in=expires_in,
+        )
+    return _finalize_login_response(request, response, result)
+
+
+@router.post("/verify-otp", response_model=LoginResponse)
+async def verify_otp(
+    request: Request,
+    body: VerifyOtpRequest,
+    response: Response,
+    session: Session,
+    redis: RedisClient,
+) -> LoginResponse:
+    result = await auth_service.verify_email_otp_and_login(
+        session, redis, challenge_id=body.challenge_id, code=body.code
+    )
+    return _finalize_login_response(request, response, result)
+
+
+@router.post("/google", response_model=LoginResponse)
+async def google_login(
+    request: Request,
+    body: GoogleLoginRequest,
+    response: Response,
+    session: Session,
+) -> LoginResponse:
+    result = await auth_service.login_with_google(session, id_token=body.id_token)
+    return _finalize_login_response(request, response, result)
 
 
 @router.post("/refresh", response_model=TokenResponse)

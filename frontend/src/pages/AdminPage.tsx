@@ -153,24 +153,17 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 sm:p-10">
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-10 overflow-x-hidden">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
-          <div className="flex items-center gap-4">
-            <Link
-              to="/"
-              className="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition-colors"
-              title="Quay lại Trang chủ"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <div>
               <div className="flex items-center gap-3">
                 <span className="p-2.5 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400">
                   <ShieldAlert className="w-6 h-6" />
                 </span>
-                <h1 className="text-3xl font-black text-white">Quản Trị Hệ Thống</h1>
+                <h1 className="text-2xl sm:text-3xl font-black text-white">Quản Trị Hệ Thống</h1>
               </div>
               <p className="text-slate-400 text-sm mt-1">
                 Trung tâm điều hành và kiểm soát QuizArena (FR-ADM-01..05)
@@ -178,7 +171,7 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
             <Link
               to="/"
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 text-sm font-semibold transition-colors cursor-pointer"
@@ -197,7 +190,7 @@ export const AdminPage: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-px">
+        <div className="flex items-center gap-2 border-b border-slate-800 pb-px overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
           {[
             { id: "dashboard", label: "Bảng Theo Dõi", icon: Radio },
             { id: "users", label: "Người Dùng", icon: Users },
@@ -210,7 +203,7 @@ export const AdminPage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2 px-5 py-3 rounded-t-2xl font-bold text-sm transition-all cursor-pointer ${
+                className={`flex flex-shrink-0 items-center gap-2 px-4 sm:px-5 py-3 rounded-t-2xl font-bold text-sm transition-all cursor-pointer ${
                   isActive
                     ? "bg-slate-900 text-indigo-400 border-t border-x border-slate-800 border-b-2 border-b-indigo-500"
                     : "text-slate-400 hover:text-slate-200"
@@ -318,8 +311,8 @@ export const AdminPage: React.FC = () => {
               />
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-              <table className="w-full text-left text-sm">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-x-auto shadow-xl">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-slate-800/60 text-slate-400 font-bold uppercase text-xs">
                   <tr>
                     <th className="px-6 py-4">Người dùng</th>
@@ -419,8 +412,8 @@ export const AdminPage: React.FC = () => {
         {/* TAB 3: QUIZ MODERATION */}
         {activeTab === "quizzes" && (
           <div className="space-y-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-              <table className="w-full text-left text-sm">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-x-auto shadow-xl">
+              <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-slate-800/60 text-slate-400 font-bold uppercase text-xs">
                   <tr>
                     <th className="px-6 py-4">Tên Quiz</th>
@@ -438,7 +431,7 @@ export const AdminPage: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 font-mono">{q.play_count}</td>
                       <td className="px-6 py-4">
-                        <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="whitespace-nowrap text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                           Công khai
                         </span>
                       </td>
@@ -449,7 +442,7 @@ export const AdminPage: React.FC = () => {
                             setHideReason("");
                             setHideError("");
                           }}
-                          className="px-3.5 py-1.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 border border-rose-500/30 text-rose-400 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ml-auto"
+                          className="px-3.5 py-1.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 border border-rose-500/30 text-rose-400 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ml-auto whitespace-nowrap"
                         >
                           <EyeOff className="w-3.5 h-3.5" />
                           Ẩn Quiz
@@ -465,8 +458,8 @@ export const AdminPage: React.FC = () => {
 
         {/* TAB 4: AUDIT LOGS */}
         {activeTab === "audit" && (
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-            <table className="w-full text-left text-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-x-auto shadow-xl">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="bg-slate-800/60 text-slate-400 font-bold uppercase text-xs">
                 <tr>
                   <th className="px-6 py-4">Thời gian</th>

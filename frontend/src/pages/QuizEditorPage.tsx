@@ -320,29 +320,29 @@ export const QuizEditorPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col overflow-x-hidden">
       {/* Top Navbar */}
       <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <Link
               to="/quizzes"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="flex-shrink-0 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <div>
+            <div className="min-w-0 flex-1">
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Nhập tiêu đề Quiz..."
-                className="bg-transparent font-extrabold text-lg sm:text-xl text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded px-1.5 py-0.5"
+                className="w-full min-w-0 truncate bg-transparent font-extrabold text-lg sm:text-xl text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded px-1.5 py-0.5"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button
               onClick={() => setIsAiModalOpen(true)}
               className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600/20 to-cyan-600/20 hover:from-indigo-600/30 hover:to-cyan-600/30 text-cyan-300 border border-cyan-500/30 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all"
@@ -353,20 +353,22 @@ export const QuizEditorPage: React.FC = () => {
 
             <button
               onClick={() => handleSaveQuiz(false)}
+              title="Lưu nháp"
               disabled={isSaving}
-              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save className="w-4 h-4 text-indigo-400" />
-              <span>Lưu nháp</span>
+              <span className="hidden sm:inline whitespace-nowrap">Lưu nháp</span>
             </button>
 
             <button
               onClick={() => handleSaveQuiz(true)}
+              title="Xuất bản"
               disabled={isSaving}
               className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              <span>Xuất Bản</span>
+              <span className="hidden sm:inline whitespace-nowrap">Xuất Bản</span>
             </button>
           </div>
         </div>

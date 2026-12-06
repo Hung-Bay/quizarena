@@ -5,12 +5,18 @@ import type { components } from '../types/api';
 
 export type User = components['schemas']['UserOut'];
 
+export type LoginResult =
+  | { requiresOtp: false }
+  | { requiresOtp: true; challengeId: string; maskedEmail: string; expiresIn: number };
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName?: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  verifyOtp: (challengeId: string, code: string) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
+  register: (email: string, password: string, displayName?: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
 }
 
@@ -55,10 +61,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchCurrentUser]);
 
-  const login = async (email: string, password: string) => {
-    const data = await apiRequest<components['schemas']['LoginResponse']>('/api/v1/auth/login', {
+  const login = async (email: string, password: string): Promise<LoginResult> => {
+    const data = await apiRequest<
+      | components['schemas']['LoginResponse']
+      | { requires_otp: true; challenge_id: string; masked_email: string; expires_in: number }
+    >('/api/v1/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+      skipAuth: true,
+    });
+
+    if ('requires_otp' in data && data.requires_otp) {
+      return {
+        requiresOtp: true,
+        challengeId: data.challenge_id,
+        maskedEmail: data.masked_email,
+        expiresIn: data.expires_in,
+      };
+    }
+
+    const loginData = data as components['schemas']['LoginResponse'];
+    tokenStore.setAccessToken(loginData.access_token);
+    setUser(loginData.user);
+    return { requiresOtp: false };
+  };
+
+  const verifyOtp = async (challengeId: string, code: string) => {
+    const data = await apiRequest<components['schemas']['LoginResponse']>('/api/v1/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_id: challengeId, code }),
       skipAuth: true,
     });
 
@@ -66,7 +97,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(data.user);
   };
 
-  const register = async (email: string, password: string, displayName?: string) => {
+  const loginWithGoogle = async (idToken: string) => {
+    const data = await apiRequest<components['schemas']['LoginResponse']>('/api/v1/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ id_token: idToken }),
+      skipAuth: true,
+    });
+
+    tokenStore.setAccessToken(data.access_token);
+    setUser(data.user);
+  };
+
+  const register = async (email: string, password: string, displayName?: string): Promise<LoginResult> => {
     await apiRequest<components['schemas']['UserOut']>('/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify({
@@ -78,7 +120,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     // Tự động đăng nhập sau khi đăng ký thành công
-    await login(email, password);
+    return await login(email, password);
   };
 
   const logout = async () => {
@@ -101,6 +143,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         isLoading,
         login,
+        verifyOtp,
+        loginWithGoogle,
         register,
         logout,
       }}

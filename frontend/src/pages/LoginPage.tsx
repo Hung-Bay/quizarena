@@ -1,8 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext';
-import { LogIn, Sparkles, ArrowRight, ArrowLeft, AlertCircle, Loader2 } from 'lucide-react';
+import { LogIn, Sparkles, ArrowRight, ArrowLeft, AlertCircle, Loader2, MailCheck } from 'lucide-react';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (config: { client_id: string; callback: (res: { credential: string }) => void }) => void;
+          renderButton: (el: HTMLElement, options: Record<string, unknown>) => void;
+        };
+      };
+    };
+  }
+}
 
 const loginSchema = z.object({
   email: z.string().email('Email không đúng định dạng'),
@@ -10,16 +23,58 @@ const loginSchema = z.object({
 });
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, verifyOtp, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otpChallenge, setOtpChallenge] = useState<{ challengeId: string; maskedEmail: string } | null>(null);
+  const [otpCode, setOtpCode] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
+  const googleClientId = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID;
+
+  useEffect(() => {
+    if (!googleClientId || otpChallenge || !googleBtnRef.current) return;
+    const initGoogle = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return false;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (res: { credential: string }) => {
+          setErrors({});
+          setIsSubmitting(true);
+          try {
+            await loginWithGoogle(res.credential);
+            navigate(from, { replace: true });
+          } catch (err: any) {
+            setErrors({ general: err?.message || 'Đăng nhập Google thất bại.' });
+          } finally {
+            setIsSubmitting(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        width: 360,
+        text: 'signin_with',
+        locale: 'vi',
+      });
+      return true;
+    };
+
+    if (!initGoogle()) {
+      const timer = setInterval(() => {
+        if (initGoogle()) clearInterval(timer);
+      }, 300);
+      return () => clearInterval(timer);
+    }
+  }, [googleClientId, otpChallenge, loginWithGoogle, navigate, from]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,12 +93,36 @@ export const LoginPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await login(email, password);
-      navigate(from, { replace: true });
+      const res = await login(email, password);
+      if (res.requiresOtp) {
+        setOtpChallenge({ challengeId: res.challengeId, maskedEmail: res.maskedEmail });
+        setOtpCode('');
+      } else {
+        navigate(from, { replace: true });
+      }
     } catch (err: any) {
       setErrors({
         general: err?.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.',
       });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpChallenge) return;
+    setErrors({});
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setErrors({ general: 'Vui lòng nhập đủ 6 chữ số xác nhận.' });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await verifyOtp(otpChallenge.challengeId, otpCode.trim());
+      navigate(from, { replace: true });
+    } catch (err: any) {
+      setErrors({ general: err?.message || 'Mã xác nhận không đúng hoặc đã hết hạn.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -86,6 +165,54 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
+        {otpChallenge ? (
+          <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-200 text-sm flex items-start gap-2.5">
+              <MailCheck className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
+              <span>
+                Mã xác nhận 6 số đã được gửi tới <strong>{otpChallenge.maskedEmail}</strong>. Vui lòng kiểm tra hộp thư (kể cả mục Spam).
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Mã xác nhận (6 số)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="123456"
+                className="w-full px-4 py-3 text-center text-2xl font-mono tracking-[0.4em] rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500/20"
+                autoFocus
+                disabled={isSubmitting}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting || otpCode.length !== 6}
+              className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+            >
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <MailCheck className="w-5 h-5" />}
+              <span>{isSubmitting ? 'Đang xác nhận...' : 'Xác nhận đăng nhập'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOtpChallenge(null);
+                setErrors({});
+              }}
+              className="w-full py-2 text-xs text-slate-400 hover:text-white transition-colors"
+            >
+              ← Quay lại đăng nhập
+            </button>
+          </form>
+        ) : (
+        <>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
@@ -145,6 +272,22 @@ export const LoginPage: React.FC = () => {
             )}
           </button>
         </form>
+
+        {googleClientId && (
+          <div className="mt-4">
+            <div className="relative my-3">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-800"></div>
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-slate-900 px-2 text-slate-500 font-semibold">hoặc đăng nhập nhanh</span>
+              </div>
+            </div>
+            <div ref={googleBtnRef} className="flex justify-center min-h-[44px]" />
+          </div>
+        )}
+        </>
+        )}
 
         <div className="mt-6 pt-6 border-t border-slate-800/80 flex flex-col gap-3 text-center text-sm">
           <p className="text-slate-400">

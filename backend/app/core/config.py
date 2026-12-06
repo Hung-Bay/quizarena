@@ -47,6 +47,16 @@ class Settings(BaseSettings):
     # --- Uploads ---
     upload_dir: str = "uploads"
 
+    # --- Google OAuth & Email OTP ---
+    google_client_id: str | None = None
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None
+    email_otp_enabled: bool = False
+    email_otp_ttl_seconds: int = Field(default=300, gt=0)
+
     # --- Sentry / GlitchTip (Phase 7 - Error Tracking & Tracing) ---
     sentry_dsn: SecretStr | None = None
     sentry_traces_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0)

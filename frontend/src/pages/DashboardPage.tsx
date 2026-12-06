@@ -27,11 +27,11 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-3 sm:gap-4">
             <Link
               to="/join"
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-600/20 hover:from-amber-500/30 hover:to-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition"
+              className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-600/20 hover:from-amber-500/30 hover:to-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition"
               title="Tham gia trận đấu bằng mã PIN"
             >
               <Gamepad2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>Vào phòng đấu</span>
+              <span className="hidden sm:inline">Vào phòng đấu</span>
             </Link>
 
             <div className="hidden sm:flex items-center gap-2 text-sm text-slate-400 bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-700/60">

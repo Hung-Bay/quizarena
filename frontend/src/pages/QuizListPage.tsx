@@ -207,10 +207,11 @@ export const QuizListPage: React.FC = () => {
             </button>
             <Link
               to="/quizzes/new"
-              className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
+              title="Soạn mới"
+              className="py-2 px-3 sm:px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold flex items-center gap-2 border border-slate-700 transition-colors"
             >
               <PlusCircle className="w-4 h-4 text-indigo-400" />
-              <span>Soạn Mới</span>
+              <span className="hidden sm:inline">Soạn Mới</span>
             </Link>
           </div>
         </div>
