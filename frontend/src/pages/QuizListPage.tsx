@@ -38,10 +38,15 @@ export const QuizListPage: React.FC = () => {
   const [publicError, setPublicError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const isHostOrAdmin = Boolean(
+    user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
+  );
+
   // Lấy danh sách Quiz
   const { data: quizzes, isLoading, error } = useQuery<QuizItem[]>({
     queryKey: ['quizzes'],
     queryFn: () => apiRequest<QuizItem[]>('/api/v1/quizzes'),
+    enabled: isHostOrAdmin,
   });
 
   // Lấy danh sách Quiz Public từ các tài khoản khác
@@ -231,7 +236,18 @@ export const QuizListPage: React.FC = () => {
           </div>
         )}
 
-        {isLoading ? (
+        {!isHostOrAdmin || (error as { status?: number } | null)?.status === 403 ? (
+          <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center text-amber-300 flex flex-col items-center gap-3 max-w-md mx-auto">
+            <AlertCircle className="w-8 h-8 text-amber-400" />
+            <p className="font-semibold">Bạn không có quyền để tạo quiz hoặc mở phòng đấu.</p>
+            <Link
+              to="/dashboard"
+              className="mt-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors"
+            >
+              Về Trang Chủ
+            </Link>
+          </div>
+        ) : isLoading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
             <p className="text-sm">Đang tải danh sách Quiz...</p>
