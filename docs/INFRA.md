@@ -22,14 +22,14 @@
 
 ---
 
-## 2. Thông Số Máy Chủ Production (Oracle Cloud Always Free)
+## 2. Thông Số Máy Chủ Production (Oracle Cloud Always Free / Azure for Students)
 
-Dự án QuizArena triển khai trên nền tảng đám mây **Oracle Cloud Infrastructure (OCI)** theo diện Always Free Tier:
+Dự án QuizArena hỗ trợ triển khai trên **Oracle Cloud Infrastructure (OCI)** (Always Free Tier) hoặc **Microsoft Azure** (Azure for Students):
 
-- **Compute Instance:** Ampere A1 Compute (Kiến trúc ARM AArch64).
-- **Cấu hình phần cứng:** 2–4 OCPU, 12–24 GB RAM LPDDR4, 50–100 GB Boot Volume (NVMe SSD).
-- **Hệ điều hành:** Ubuntu 24.04 LTS hoặc 22.04 LTS (AArch64).
-- **Khu vực (Region):** `ap-singapore-1` (Singapore) hoặc `ap-tokyo-1` (Tokyo) nhằm đảm bảo độ trễ mạng thấp nhất về Việt Nam ($< 40\text{ ms}$).
+- **OCI Compute Instance:** Ampere A1 Compute (ARM AArch64, 2–4 OCPU, 12–24 GB RAM).
+- **Azure VM (đang chạy thực tế):** `Standard_B2ls_v2` (x86_64/amd64, 2 vCPU, 4 GB RAM, 30 GB OS Disk) tại `japaneast` (Tokyo).
+- **Hệ điều hành:** Ubuntu 24.04 LTS hoặc 22.04 LTS.
+- **Khu vực (Region):** `ap-singapore-1` / `ap-tokyo-1` (OCI) hoặc `japaneast` (Azure) nhằm đảm bảo độ trễ mạng thấp nhất về Việt Nam ($< 40\text{ ms}$).
 - **Địa chỉ IP:** 1 Static Public IPv4 chuyên dụng được gán cố định cho Instance.
 
 ---
