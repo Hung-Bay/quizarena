@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { LoginPage } from './pages/LoginPage';
@@ -14,6 +14,7 @@ import { AdminPage } from './pages/AdminPage';
 import { GameReportPage } from './pages/GameReportPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { LandingPage } from './pages/LandingPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,9 +123,23 @@ export const App: React.FC = () => {
               }
             />
 
-            {/* Default fallback */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Landing & 404 fallback */}
+            <Route path="/" element={<LandingPage />} />
+            <Route
+              path="*"
+              element={
+                <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
+                  <h1 className="text-5xl font-black text-indigo-400 mb-2">404</h1>
+                  <p className="text-slate-400 mb-6">Trang bạn tìm không tồn tại.</p>
+                  <a
+                    href="/"
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-colors"
+                  >
+                    Về Trang Chủ
+                  </a>
+                </div>
+              }
+            />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

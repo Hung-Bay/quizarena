@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext';
-import { LogIn, Sparkles, ArrowRight, ArrowLeft, AlertCircle, Loader2, MailCheck } from 'lucide-react';
+import { LogIn, Sparkles, ArrowRight, ArrowLeft, AlertCircle, Loader2, MailCheck, Eye, EyeOff } from 'lucide-react';
 
 declare global {
   interface Window {
@@ -33,6 +33,7 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [otpChallenge, setOtpChallenge] = useState<{ challengeId: string; maskedEmail: string } | null>(
     initialOtpChallenge,
   );
@@ -64,10 +65,11 @@ export const LoginPage: React.FC = () => {
         },
       });
       googleBtnRef.current.innerHTML = '';
+      const btnWidth = Math.min(360, googleBtnRef.current.clientWidth || 320);
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'filled_black',
         size: 'large',
-        width: 360,
+        width: btnWidth,
         text: 'signin_with',
         locale: 'vi',
       });
@@ -244,19 +246,29 @@ export const LoginPage: React.FC = () => {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
               Mật khẩu
             </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className={`w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
-                errors.password
-                  ? 'border-red-500 focus:ring-red-500/30'
-                  : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
-              }`}
-              autoComplete="current-password"
-              disabled={isSubmitting}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className={`w-full px-4 py-2.5 pr-11 rounded-xl bg-slate-800/80 border text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                  errors.password
+                    ? 'border-red-500 focus:ring-red-500/30'
+                    : 'border-slate-700 focus:border-indigo-500 focus:ring-indigo-500/20'
+                }`}
+                autoComplete="current-password"
+                disabled={isSubmitting}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1"
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             {errors.password && <p className="text-xs text-red-400 mt-1">{errors.password}</p>}
           </div>
 

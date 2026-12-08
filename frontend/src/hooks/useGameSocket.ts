@@ -324,9 +324,9 @@ export function useGameSocket(
   // Lấy token xác thực: customToken, hoặc in-memory access token, hoặc guest token từ sessionStorage
   const getAuthToken = useCallback(() => {
     if (customToken) return customToken;
-    const accessToken = tokenStore.getAccessToken();
-    if (accessToken) return accessToken;
-    return tokenStore.getGuestToken();
+    const guestToken = tokenStore.getGuestToken();
+    if (guestToken) return guestToken;
+    return tokenStore.getAccessToken();
   }, [customToken]);
 
   // Gửi thông điệp WS an toàn

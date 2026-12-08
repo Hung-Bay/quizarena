@@ -203,7 +203,7 @@ export const PlayerGamePage: React.FC = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Câu {state.qIndex} / {state.totalQuestions}
               </span>
-              <h2 className="text-lg sm:text-xl font-bold text-white mt-1 line-clamp-3">
+              <h2 className="text-lg sm:text-xl font-bold text-white mt-1 break-words">
                 {state.currentQuestion.content}
               </h2>
             </div>
@@ -246,7 +246,7 @@ export const PlayerGamePage: React.FC = () => {
                     }`}
                   >
                     <Icon className="w-7 h-7 sm:w-12 sm:h-12 shrink-0 drop-shadow" />
-                    <span className="text-sm sm:text-base font-bold line-clamp-3 pr-6 sm:pr-0">
+                    <span className="text-sm sm:text-base font-bold break-words pr-6 sm:pr-0">
                       {opt.content}
                     </span>
                     {isSelected && (
@@ -333,7 +333,7 @@ export const PlayerGamePage: React.FC = () => {
                 Thứ Hạng Chung Cuộc
               </span>
               <div className="text-5xl font-black text-amber-400 mb-2">
-                #{state.personalRank || 1}
+                {state.personalRank && state.personalRank > 0 ? `#${state.personalRank}` : "--"}
               </div>
               <div className="text-lg font-bold text-slate-200">
                 Tổng điểm: {state.personalScore.toLocaleString()} pts
