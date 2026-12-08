@@ -93,7 +93,11 @@ export const GameReportPage: React.FC = () => {
     queryKey: ['gameReport', gameId],
     queryFn: () => apiRequest<GameReportData>(`/api/v1/games/${gameId}/report`),
     enabled: !!gameId,
-    retry: 5,
+    retry: (failureCount, error: any) => {
+      const status = error?.status;
+      if (status && status >= 400 && status < 500) return false;
+      return failureCount < 3;
+    },
     retryDelay: 2000,
     refetchInterval: (query) => {
       // Nếu report đang ở trạng thái pending thì tự động poll mỗi 3s

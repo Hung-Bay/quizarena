@@ -324,9 +324,9 @@ export function useGameSocket(
   // Lấy token xác thực: customToken, hoặc in-memory access token, hoặc guest token từ sessionStorage
   const getAuthToken = useCallback(() => {
     if (customToken) return customToken;
-    const accessToken = tokenStore.getAccessToken();
-    if (accessToken) return accessToken;
-    return tokenStore.getGuestToken();
+    const guestToken = tokenStore.getGuestToken();
+    if (guestToken) return guestToken;
+    return tokenStore.getAccessToken();
   }, [customToken]);
 
   // Gửi thông điệp WS an toàn
@@ -383,6 +383,16 @@ export function useGameSocket(
       socketRef.current = null;
     }
 
+    const hasToken = Boolean(tokenStore.getAccessToken() || tokenStore.getGuestToken());
+    if (!hasToken) {
+      dispatch({ type: "SET_CONNECTION_STATUS", payload: "error" });
+      dispatch({
+        type: "SET_ERROR",
+        payload: "Thiếu phiên tham gia hợp lệ. Vui lòng nhập lại mã PIN.",
+      });
+      return;
+    }
+
     dispatch({
       type: "SET_CONNECTION_STATUS",
       payload: reconnectAttemptRef.current > 0 ? "reconnecting" : "connecting",
@@ -392,6 +402,8 @@ export function useGameSocket(
     if (!ticket) {
       if (isMountedRef.current && reconnectAttemptRef.current < 5) {
         scheduleReconnect();
+      } else if (isMountedRef.current) {
+        dispatch({ type: "SET_CONNECTION_STATUS", payload: "error" });
       }
       return;
     }
@@ -574,8 +586,16 @@ export function useGameSocket(
         return;
       }
 
-      // Reconnect tự động
-      scheduleReconnect();
+      // Reconnect tự động (giới hạn tối đa 8 lần)
+      if (reconnectAttemptRef.current < 8) {
+        scheduleReconnect();
+      } else {
+        dispatch({ type: "SET_CONNECTION_STATUS", payload: "error" });
+        dispatch({
+          type: "SET_ERROR",
+          payload: "Mất kết nối tới máy chủ. Vui lòng thử lại.",
+        });
+      }
     };
 
     ws.onerror = () => {
@@ -654,8 +674,11 @@ export function useGameSocket(
   );
 
   const playerSubmitAnswer = useCallback(
-    (optionId: string) => {
+    (optionIdOrIds: string | string[]) => {
       if (state.isAnswerSubmitted || !state.currentQuestion) return;
+      const optionIds = Array.isArray(optionIdOrIds) ? optionIdOrIds : [optionIdOrIds];
+      if (optionIds.length === 0) return;
+
       const timeLimitMs = (state.currentQuestion.time_limit_s || 15) * 1000;
       const answerTimeMs = countdownRef.current
         ? Math.round(
@@ -663,8 +686,19 @@ export function useGameSocket(
           )
         : 1000;
 
-      dispatch({ type: "SET_SELECTED_OPTION", payload: optionId });
-      sendMessage(buildAnswerSubmit(state.qIndex, optionId, Math.max(10, answerTimeMs)));
+      dispatch({ type: "SET_SELECTED_OPTION", payload: optionIds[0] });
+      if (Array.isArray(optionIdOrIds)) {
+        sendMessage({
+          type: "answer.submit",
+          payload: {
+            q_index: state.qIndex,
+            option_ids: optionIds,
+            answer_time_ms: Math.max(10, answerTimeMs),
+          },
+        });
+      } else {
+        sendMessage(buildAnswerSubmit(state.qIndex, optionIdOrIds, Math.max(10, answerTimeMs)));
+      }
 
       // Rung phản hồi haptic trên điện thoại nếu được hỗ trợ
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {

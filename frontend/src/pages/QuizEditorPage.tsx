@@ -38,6 +38,7 @@ export const QuizEditorPage: React.FC = () => {
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<'private' | 'unlisted' | 'public'>('private');
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [deletedQuestionIds, setDeletedQuestionIds] = useState<string[]>([]);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<number>(0);
@@ -98,6 +99,10 @@ export const QuizEditorPage: React.FC = () => {
   };
 
   const handleRemoveQuestion = (idx: number) => {
+    const removed = questions[idx];
+    if (removed?.id) {
+      setDeletedQuestionIds((prev) => [...prev, removed.id!]);
+    }
     const next = questions.filter((_, i) => i !== idx);
     setQuestions(next);
     if (activeTab >= next.length && next.length > 0) {
@@ -213,6 +218,16 @@ export const QuizEditorPage: React.FC = () => {
             visibility,
           }),
         });
+      }
+
+      // Xóa các câu hỏi đã bị gỡ khỏi trình soạn thảo
+      if (deletedQuestionIds.length > 0) {
+        for (const qid of deletedQuestionIds) {
+          await apiRequest(`/api/v1/quizzes/${targetQuizId}/questions/${qid}`, {
+            method: 'DELETE',
+          });
+        }
+        setDeletedQuestionIds([]);
       }
 
       // Lưu/cập nhật từng câu hỏi
