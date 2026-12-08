@@ -27,9 +27,15 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const initialOtpChallenge =
+    (location.state as { otpChallenge?: { challengeId: string; maskedEmail: string } } | null)
+      ?.otpChallenge ?? null;
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [otpChallenge, setOtpChallenge] = useState<{ challengeId: string; maskedEmail: string } | null>(null);
+  const [otpChallenge, setOtpChallenge] = useState<{ challengeId: string; maskedEmail: string } | null>(
+    initialOtpChallenge,
+  );
   const [otpCode, setOtpCode] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);

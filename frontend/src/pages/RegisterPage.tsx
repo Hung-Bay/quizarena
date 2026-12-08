@@ -59,8 +59,18 @@ export const RegisterPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await register(email, password, displayName);
-      navigate('/dashboard', { replace: true });
+      const res = await register(email, password, displayName);
+      if (res.requiresOtp) {
+        navigate('/login', {
+          replace: true,
+          state: {
+            otpChallenge: { challengeId: res.challengeId, maskedEmail: res.maskedEmail },
+            justRegistered: true,
+          },
+        });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err: any) {
       setErrors({
         general: err?.message || 'Đăng ký không thành công. Email có thể đã tồn tại.',
