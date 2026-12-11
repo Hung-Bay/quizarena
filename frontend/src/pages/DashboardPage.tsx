@@ -10,6 +10,9 @@ export const DashboardPage: React.FC = () => {
   const isHostOrAdmin = Boolean(
     user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
   );
+  const isAdmin = Boolean(
+    user?.roles?.some((r) => String(r).toUpperCase() === 'ADMIN'),
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -78,8 +81,8 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Action cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {/* Action cards 2x2 trên máy tính, 1 cột trên mobile */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <Link to="/join" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-amber-600/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4 group-hover:scale-105 transition-transform">
               <Gamepad2 className="w-6 h-6" />
@@ -154,28 +157,40 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* User Info & Security Status */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <Shield className="w-5 h-5 text-indigo-400" />
-            <h3 className="font-semibold text-white">Trạng Thái An Ninh Phiên Làm Việc</h3>
+        {isAdmin ? (
+          <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <Shield className="w-5 h-5 text-indigo-400" />
+              <h3 className="font-semibold text-white">Trạng Thái An Ninh Phiên Làm Việc</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                <span className="text-slate-400 block text-xs">Vị trí Access Token</span>
+                <span className="font-mono text-emerald-400 font-medium">In-Memory Only (An Toàn)</span>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                <span className="text-slate-400 block text-xs">Cơ chế Refresh Token</span>
+                <span className="font-mono text-indigo-400 font-medium">HttpOnly Cookie + Single-Flight</span>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                <span className="text-slate-400 block text-xs">Vai trò hệ thống</span>
+                <span className="font-mono text-cyan-400 font-medium">
+                  {user?.roles?.join(', ') || 'PLAYER'}
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-            <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-              <span className="text-slate-400 block text-xs">Vị trí Access Token</span>
-              <span className="font-mono text-emerald-400 font-medium">In-Memory Only (An Toàn)</span>
+        ) : (
+          <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <User className="w-5 h-5 text-cyan-400 shrink-0" />
+              <span className="text-sm text-slate-300">Bạn đang là vai trò</span>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-              <span className="text-slate-400 block text-xs">Cơ chế Refresh Token</span>
-              <span className="font-mono text-indigo-400 font-medium">HttpOnly Cookie + Single-Flight</span>
-            </div>
-            <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-              <span className="text-slate-400 block text-xs">Vai trò hệ thống</span>
-              <span className="font-mono text-cyan-400 font-medium">
-                {user?.roles?.join(', ') || 'PLAYER'}
-              </span>
-            </div>
+            <span className="font-mono text-sm text-cyan-400 font-semibold">
+              {user?.roles?.join(', ') || 'PLAYER'}
+            </span>
           </div>
-        </div>
+        )}
       </main>
     </div>
   );

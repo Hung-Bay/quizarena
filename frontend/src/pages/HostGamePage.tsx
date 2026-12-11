@@ -128,10 +128,11 @@ export const HostGamePage: React.FC = () => {
             <button
               onClick={hostStartGame}
               disabled={state.playerCount === 0}
-              className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-lg shadow-emerald-900/30 flex items-center gap-1.5 sm:gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <Play className="w-4 h-4 fill-white" />
-              Bắt Đầu Trận Đấu
+              <Play className="w-4 h-4 fill-white shrink-0" />
+              <span className="sm:hidden">Bắt Đầu</span>
+              <span className="hidden sm:inline">Bắt Đầu Trận Đấu</span>
             </button>
           )}
 

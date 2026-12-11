@@ -75,7 +75,8 @@ export const LoginPage: React.FC = () => {
         },
       });
       googleBtnRef.current.innerHTML = '';
-      const btnWidth = Math.min(360, googleBtnRef.current.clientWidth || 320);
+      const parentWidth = googleBtnRef.current.parentElement?.clientWidth || 300;
+      const btnWidth = Math.min(320, Math.max(220, parentWidth - 8));
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'filled_black',
         size: 'large',
