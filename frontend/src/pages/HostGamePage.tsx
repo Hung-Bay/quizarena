@@ -150,10 +150,11 @@ export const HostGamePage: React.FC = () => {
           {state.status === "question_result" && state.qIndex >= state.totalQuestions && (
             <button
               onClick={hostEndGame}
-              className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-95 text-white font-bold text-sm shadow-lg shadow-amber-900/30 flex items-center gap-2 cursor-pointer"
+              className="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-95 text-white font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-lg shadow-amber-900/30 flex items-center gap-1.5 sm:gap-2 cursor-pointer"
             >
-              <Trophy className="w-4 h-4 fill-white" />
-              Xem Xếp Hạng & Bế Mạc
+              <Trophy className="w-4 h-4 fill-white shrink-0" />
+              <span className="sm:hidden">Bế Mạc</span>
+              <span className="hidden sm:inline">Xem Xếp Hạng & Bế Mạc</span>
             </button>
           )}
 
