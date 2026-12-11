@@ -164,7 +164,7 @@ export const HistoryPage: React.FC = () => {
     <div className="min-h-screen bg-slate-950 text-white pb-16">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 lg:px-8 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/')}
@@ -178,7 +178,10 @@ export const HistoryPage: React.FC = () => {
                 <History className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base sm:text-xl font-bold whitespace-nowrap">Lịch Sử Trận Đấu</h1>
+                <h1 className="text-base sm:text-xl font-bold whitespace-nowrap">
+                  <span className="sm:hidden">Lịch Sử</span>
+                  <span className="hidden sm:inline">Lịch Sử Trận Đấu</span>
+                </h1>
                 <p className="hidden sm:block text-xs text-slate-400">Theo dõi tiến độ học tập và các trận đấu đã hoàn tất</p>
               </div>
             </Link>
