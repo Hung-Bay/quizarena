@@ -59,8 +59,12 @@ interface GameResultsData {
 
 export const HistoryPage: React.FC = () => {
   const navigate = useNavigate()
-  const { isAuthenticated, isLoading: authLoading } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const [activeTab, setActiveTab] = useState<'played' | 'hosted'>('played')
+
+  const isHostOrAdmin = Boolean(
+    user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
+  )
 
   // Query các trận đã tham gia (Player)
   const {
@@ -70,7 +74,7 @@ export const HistoryPage: React.FC = () => {
   } = useQuery<PlayedGameItem[]>({
     queryKey: ['myPlayedGames'],
     queryFn: () => apiRequest<PlayedGameItem[]>('/api/v1/me/games'),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && isHostOrAdmin,
   })
 
   // Query các trận đã làm Host
@@ -81,7 +85,7 @@ export const HistoryPage: React.FC = () => {
   } = useQuery<HostedGameItem[]>({
     queryKey: ['myHostedGames'],
     queryFn: () => apiRequest<HostedGameItem[]>('/api/v1/games'),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && isHostOrAdmin,
   })
 
   // State và Query xem kết quả chi tiết trận đấu
@@ -160,7 +164,7 @@ export const HistoryPage: React.FC = () => {
     <div className="min-h-screen bg-slate-950 text-white pb-16">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 lg:px-8 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/')}
@@ -169,27 +173,30 @@ export const HistoryPage: React.FC = () => {
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <Link to="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+            <Link to="/" className="flex items-center gap-2.5 sm:gap-3 hover:opacity-90 transition-opacity min-w-0">
+              <div className="hidden sm:flex w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/40 items-center justify-center text-indigo-400 shrink-0">
                 <History className="w-5 h-5" />
               </div>
-              <div>
-                <h1 className="text-xl font-bold">Lịch Sử Trận Đấu</h1>
-                <p className="text-xs text-slate-400">Theo dõi tiến độ học tập và các trận đấu đã hoàn tất</p>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-bold whitespace-nowrap">
+                  <span className="sm:hidden">Lịch Sử</span>
+                  <span className="hidden sm:inline">Lịch Sử Trận Đấu</span>
+                </h1>
+                <p className="hidden sm:block text-xs text-slate-400">Theo dõi tiến độ học tập và các trận đấu đã hoàn tất</p>
               </div>
             </Link>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => navigate('/quizzes')}
-              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold whitespace-nowrap transition"
             >
               Quản lý Quiz
             </button>
             <button
               onClick={() => navigate('/join')}
-              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition"
+              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold whitespace-nowrap transition"
             >
               Nhập mã PIN
             </button>

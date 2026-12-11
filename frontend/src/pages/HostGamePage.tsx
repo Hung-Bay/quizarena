@@ -128,30 +128,33 @@ export const HostGamePage: React.FC = () => {
             <button
               onClick={hostStartGame}
               disabled={state.playerCount === 0}
-              className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-lg shadow-emerald-900/30 flex items-center gap-1.5 sm:gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <Play className="w-4 h-4 fill-white" />
-              Bắt Đầu Trận Đấu
+              <Play className="w-4 h-4 fill-white shrink-0" />
+              <span className="sm:hidden">Bắt Đầu</span>
+              <span className="hidden sm:inline">Bắt Đầu Trận Đấu</span>
             </button>
           )}
 
           {state.status === "question_result" && state.qIndex < state.totalQuestions && (
             <button
               onClick={() => hostNextQuestion(state.qIndex + 1)}
-              className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 active:scale-95 text-white font-bold text-sm shadow-lg shadow-indigo-900/30 flex items-center gap-2 cursor-pointer"
+              className="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 active:scale-95 text-white font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-lg shadow-indigo-900/30 flex items-center gap-1.5 sm:gap-2 cursor-pointer"
             >
-              <SkipForward className="w-4 h-4" />
-              Câu Tiếp Theo
+              <SkipForward className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Tiếp theo</span>
+              <span className="hidden sm:inline">Câu Tiếp Theo</span>
             </button>
           )}
 
           {state.status === "question_result" && state.qIndex >= state.totalQuestions && (
             <button
               onClick={hostEndGame}
-              className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-95 text-white font-bold text-sm shadow-lg shadow-amber-900/30 flex items-center gap-2 cursor-pointer"
+              className="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 active:scale-95 text-white font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-lg shadow-amber-900/30 flex items-center gap-1.5 sm:gap-2 cursor-pointer"
             >
-              <Trophy className="w-4 h-4 fill-white" />
-              Xem Xếp Hạng & Bế Mạc
+              <Trophy className="w-4 h-4 fill-white shrink-0" />
+              <span className="sm:hidden">Bế Mạc</span>
+              <span className="hidden sm:inline">Xem Xếp Hạng & Bế Mạc</span>
             </button>
           )}
 

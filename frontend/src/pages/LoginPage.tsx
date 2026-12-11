@@ -38,12 +38,22 @@ export const LoginPage: React.FC = () => {
     initialOtpChallenge,
   );
   const [otpCode, setOtpCode] = useState('');
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(300);
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
   const googleClientId = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID;
+
+  useEffect(() => {
+    if (!otpChallenge) return;
+    setOtpSecondsLeft(300);
+    const timer = setInterval(() => {
+      setOtpSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpChallenge]);
 
   useEffect(() => {
     if (!googleClientId || otpChallenge || !googleBtnRef.current) return;
@@ -65,7 +75,8 @@ export const LoginPage: React.FC = () => {
         },
       });
       googleBtnRef.current.innerHTML = '';
-      const btnWidth = Math.min(360, googleBtnRef.current.clientWidth || 320);
+      const parentWidth = googleBtnRef.current.parentElement?.clientWidth || 300;
+      const btnWidth = Math.min(320, Math.max(220, parentWidth - 8));
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'filled_black',
         size: 'large',
@@ -145,11 +156,11 @@ export const LoginPage: React.FC = () => {
 
         <div className="flex items-center justify-between mb-4">
           <Link
-            to="/join"
+            to="/"
             className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1 px-2.5 rounded-lg hover:bg-slate-800"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Tham gia thi đấu (PIN)</span>
+            <span>Về trang chủ</span>
           </Link>
           <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow-md shadow-indigo-600/30">
             Q
@@ -178,7 +189,14 @@ export const LoginPage: React.FC = () => {
             <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-200 text-sm flex items-start gap-2.5">
               <MailCheck className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
               <span>
-                Mã xác nhận 6 số đã được gửi tới <strong>{otpChallenge.maskedEmail}</strong>. Vui lòng kiểm tra hộp thư (kể cả mục Spam).
+                Mã xác nhận 6 số đã được gửi tới <strong>{otpChallenge.maskedEmail}</strong>.{' '}
+                {otpSecondsLeft > 0 ? (
+                  <span className="text-indigo-300 font-mono">
+                    (Hết hạn sau {Math.floor(otpSecondsLeft / 60)}:{String(otpSecondsLeft % 60).padStart(2, '0')})
+                  </span>
+                ) : (
+                  <span className="text-red-400 font-semibold">(Mã đã hết hạn, vui lòng đăng nhập lại)</span>
+                )}
               </span>
             </div>
 
