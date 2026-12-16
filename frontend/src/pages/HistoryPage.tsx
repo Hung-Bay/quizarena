@@ -74,7 +74,7 @@ export const HistoryPage: React.FC = () => {
   } = useQuery<PlayedGameItem[]>({
     queryKey: ['myPlayedGames'],
     queryFn: () => apiRequest<PlayedGameItem[]>('/api/v1/me/games'),
-    enabled: isAuthenticated && isHostOrAdmin,
+    enabled: isAuthenticated,
   })
 
   // Query các trận đã làm Host
