@@ -97,6 +97,12 @@ async def update_quiz(
     if data.description is not None:
         quiz.description = data.description.strip() if data.description else None
     if data.visibility is not None:
+        if data.visibility == "public" and quiz.cloned_from_id is not None:
+            raise AppError(
+                "Không thể đăng công khai bộ quiz được sao chép từ kho Public.",
+                code="CLONED_QUIZ_CANNOT_BE_PUBLIC",
+                status_code=400,
+            )
         quiz.visibility = data.visibility
     if data.tags is not None:
         quiz.tags = [t.strip() for t in data.tags if t.strip()]
@@ -390,6 +396,7 @@ async def clone_quiz(
         visibility="private",
         status="draft",
         version=1,
+        cloned_from_id=original.id,
         tags=list(original.tags or []),
         play_count=0,
     )

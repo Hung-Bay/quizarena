@@ -42,6 +42,9 @@ class Quiz(Base):
         String(32), server_default=text("'draft'"), nullable=False, index=True
     )  # draft / published / archived
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"), nullable=False)
+    cloned_from_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("quizzes.id", ondelete="SET NULL"), nullable=True
+    )
     tags: Mapped[list[str]] = mapped_column(
         ARRAY(String), server_default=text("ARRAY[]::varchar[]"), nullable=False
     )
@@ -129,3 +132,19 @@ class QuestionOption(Base):
     is_correct: Mapped[bool] = mapped_column(server_default=text("false"), nullable=False)
 
     question: Mapped[Question] = relationship("Question", back_populates="options")
+
+
+class QuizLike(Base):
+    """Bảng lưu lượt thích (like) của người dùng đối với bộ Quiz public."""
+
+    __tablename__ = "quiz_likes"
+
+    quiz_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("quizzes.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
