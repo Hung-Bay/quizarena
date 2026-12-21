@@ -172,7 +172,7 @@ async def list_public_quizzes(
 async def toggle_quiz_like(
     quiz_id: uuid.UUID,
     session: DatabaseSession,
-    claims: CurrentUserClaims,
+    claims: RequireQuizWrite,
 ) -> dict[str, Any]:
     """Thả tim / bỏ tim bộ Quiz trong kho Public."""
     from sqlalchemy import delete, func, select
