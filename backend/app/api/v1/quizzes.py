@@ -63,9 +63,7 @@ def _to_question_response(q: Question) -> QuestionResponse:
     )
 
 
-def _to_quiz_response(
-    quiz: Quiz, *, likes_count: int = 0, is_liked: bool = False
-) -> QuizResponse:
+def _to_quiz_response(quiz: Quiz, *, likes_count: int = 0, is_liked: bool = False) -> QuizResponse:
     from datetime import UTC, datetime
 
     now = datetime.now(UTC)
@@ -148,6 +146,7 @@ async def list_public_quizzes(
 ) -> list[QuizResponse]:
     """Lấy danh sách các Quiz công khai và đã xuất bản (QZ-5)."""
     from sqlalchemy import func, select
+
     from app.models.quiz import QuizLike
 
     async with session.begin():
@@ -176,6 +175,7 @@ async def toggle_quiz_like(
 ) -> dict[str, Any]:
     """Thả tim / bỏ tim bộ Quiz trong kho Public."""
     from sqlalchemy import delete, func, select
+
     from app.models.quiz import QuizLike
 
     user_id = uuid.UUID(claims["sub"])
