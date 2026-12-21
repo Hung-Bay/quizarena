@@ -11,31 +11,25 @@
 
 /* Global Light Mode overrides when html.light is active */
 html.light body,
-html.light .bg-slate-950 {
+html.light [class*="bg-slate-950"] {
   background-color: #f8fafc !important;
   color: #0f172a !important;
 }
 
-html.light .bg-slate-900,
-html.light .bg-slate-900\/60,
-html.light .bg-slate-900\/90 {
+html.light [class*="bg-slate-900"],
+html.light [class*="from-slate-900"] {
+  background-image: none !important;
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
 
-html.light .bg-slate-800,
-html.light .bg-slate-800\/80,
-html.light .bg-slate-800\/70,
-html.light .bg-slate-800\/50 {
+html.light [class*="bg-slate-800"] {
   background-color: #f1f5f9 !important;
   color: #1e293b !important;
 }
 
-html.light .border-slate-800,
-html.light .border-slate-800\/80,
-html.light .border-slate-700,
-html.light .border-slate-700\/70,
-html.light .border-slate-700\/50 {
+html.light [class*="border-slate-800"],
+html.light [class*="border-slate-700"] {
   border-color: #cbd5e1 !important;
 }
 
