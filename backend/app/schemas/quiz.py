@@ -138,6 +138,9 @@ class QuizResponse(BaseModel):
     tags: list[str] = Field(default_factory=list)
     play_count: int = 0
     question_count: int = 0
+    cloned_from_id: uuid.UUID | None = None
+    likes_count: int = 0
+    is_liked: bool = False
     created_at: datetime
     updated_at: datetime
 

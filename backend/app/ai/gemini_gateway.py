@@ -63,6 +63,7 @@ def _build_user_prompt(params: AiGenerationParams, *, has_file: bool = True) -> 
             f"Hãy tạo {params.num_questions} câu hỏi trắc nghiệm về chủ đề sau: '''{topic}'''\n"
             f"- Độ khó: {params.difficulty}\n"
             f"- Ngôn ngữ: {'Tiếng Việt' if params.language == 'vi' else 'English'}\n"
+            "- Mỗi câu hỏi BẮT BUỘC phải có trường `topic` ngắn gọn, cụ thể theo kiến thức của câu đó (ví dụ: 'Thời Lý - Trần', 'Khởi nghĩa Lam Sơn', 'Hàm số bậc hai'), KHÔNG được để 'Chung'.\n"
             f"- Các loại câu hỏi cho phép: {type_str}\n"
             f"- Hãy sử dụng kiến thức chính xác và đáng tin cậy về chủ đề này để tạo câu hỏi.\n"
         )

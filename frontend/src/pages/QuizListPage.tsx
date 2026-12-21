@@ -21,6 +21,7 @@ import {
   Check,
   X,
   Search,
+  Heart,
 } from 'lucide-react';
 import type { components } from '../types/api';
 
@@ -36,6 +37,25 @@ export const QuizListPage: React.FC = () => {
   const [cloningQuizId, setCloningQuizId] = useState<string | null>(null);
   const [clonedQuizIds, setClonedQuizIds] = useState<Set<string>>(new Set());
   const [publicError, setPublicError] = useState<string | null>(null);
+  const [likesState, setLikesState] = useState<Record<string, { count: number; liked: boolean }>>({});
+
+  const handleToggleLike = async (quizId: string, currentCount: number, currentLiked: boolean) => {
+    try {
+      const res = await apiRequest<{ likes_count: number; is_liked: boolean }>(
+        `/api/v1/quizzes/${quizId}/like`,
+        { method: 'POST' },
+      );
+      setLikesState((prev) => ({
+        ...prev,
+        [quizId]: { count: res.likes_count, liked: res.is_liked },
+      }));
+    } catch {
+      setLikesState((prev) => ({
+        ...prev,
+        [quizId]: { count: currentCount, liked: currentLiked },
+      }));
+    }
+  };
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isHostOrAdmin = Boolean(
@@ -494,25 +514,49 @@ export const QuizListPage: React.FC = () => {
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleClonePublicQuiz(pq.id)}
-                        disabled={isCloning || isCloned}
-                        title={isCloned ? 'Đã thêm vào thư viện của bạn' : 'Thêm về thư viện của tôi'}
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
-                          isCloned
-                            ? 'bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 cursor-default'
-                            : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 disabled:opacity-50'
-                        }`}
-                      >
-                        {isCloning ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : isCloned ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <Plus className="w-5 h-5" />
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {(() => {
+                          const pqAny = pq as QuizItem & { likes_count?: number; is_liked?: boolean };
+                          const st = likesState[pq.id];
+                          const count = st ? st.count : (pqAny.likes_count ?? 0);
+                          const liked = st ? st.liked : Boolean(pqAny.is_liked);
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleLike(pq.id, count, liked)}
+                              title="Thích bộ quiz này"
+                              className={`h-10 px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border transition-all ${
+                                liked
+                                  ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
+                                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-rose-500/40 hover:text-rose-400'
+                              }`}
+                            >
+                              <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400' : ''}`} />
+                              <span>{count}</span>
+                            </button>
+                          );
+                        })()}
+
+                        <button
+                          type="button"
+                          onClick={() => handleClonePublicQuiz(pq.id)}
+                          disabled={isCloning || isCloned}
+                          title={isCloned ? 'Đã thêm vào thư viện của bạn' : 'Thêm về thư viện của tôi'}
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
+                            isCloned
+                              ? 'bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 cursor-default'
+                              : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 disabled:opacity-50'
+                          }`}
+                        >
+                          {isCloning ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : isCloned ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <Plus className="w-5 h-5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   );
                 })

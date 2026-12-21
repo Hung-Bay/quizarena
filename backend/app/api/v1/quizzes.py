@@ -63,7 +63,9 @@ def _to_question_response(q: Question) -> QuestionResponse:
     )
 
 
-def _to_quiz_response(quiz: Quiz) -> QuizResponse:
+def _to_quiz_response(
+    quiz: Quiz, *, likes_count: int = 0, is_liked: bool = False
+) -> QuizResponse:
     from datetime import UTC, datetime
 
     now = datetime.now(UTC)
@@ -79,6 +81,9 @@ def _to_quiz_response(quiz: Quiz) -> QuizResponse:
         tags=quiz.tags or [],
         play_count=quiz.play_count if quiz.play_count is not None else 0,
         question_count=q_count,
+        cloned_from_id=getattr(quiz, "cloned_from_id", None),
+        likes_count=likes_count,
+        is_liked=is_liked,
         created_at=quiz.created_at if quiz.created_at is not None else now,
         updated_at=quiz.updated_at if quiz.updated_at is not None else now,
     )
@@ -142,11 +147,59 @@ async def list_public_quizzes(
     search: str | None = Query(None),
 ) -> list[QuizResponse]:
     """Lấy danh sách các Quiz công khai và đã xuất bản (QZ-5)."""
+    from sqlalchemy import func, select
+    from app.models.quiz import QuizLike
+
     async with session.begin():
         quizzes = await quiz_service.list_public_quizzes(
             session, skip=skip, limit=limit, tag=tag, search=search
         )
-    return [_to_quiz_response(q) for q in quizzes]
+        quiz_ids = [q.id for q in quizzes]
+        likes_map: dict[uuid.UUID, int] = {}
+        if quiz_ids:
+            rows = (
+                await session.execute(
+                    select(QuizLike.quiz_id, func.count(QuizLike.user_id))
+                    .where(QuizLike.quiz_id.in_(quiz_ids))
+                    .group_by(QuizLike.quiz_id)
+                )
+            ).all()
+            likes_map = {qid: int(cnt) for qid, cnt in rows}
+    return [_to_quiz_response(q, likes_count=likes_map.get(q.id, 0)) for q in quizzes]
+
+
+@router.post("/{quiz_id}/like")
+async def toggle_quiz_like(
+    quiz_id: uuid.UUID,
+    session: DatabaseSession,
+    claims: CurrentUserClaims,
+) -> dict[str, Any]:
+    """Thả tim / bỏ tim bộ Quiz trong kho Public."""
+    from sqlalchemy import delete, func, select
+    from app.models.quiz import QuizLike
+
+    user_id = uuid.UUID(claims["sub"])
+    async with session.begin():
+        existing = (
+            await session.execute(
+                select(QuizLike).where(QuizLike.quiz_id == quiz_id, QuizLike.user_id == user_id)
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            await session.execute(
+                delete(QuizLike).where(QuizLike.quiz_id == quiz_id, QuizLike.user_id == user_id)
+            )
+            is_liked = False
+        else:
+            session.add(QuizLike(quiz_id=quiz_id, user_id=user_id))
+            is_liked = True
+        await session.flush()
+        likes_count = (
+            await session.execute(
+                select(func.count(QuizLike.user_id)).where(QuizLike.quiz_id == quiz_id)
+            )
+        ).scalar_one()
+    return {"likes_count": int(likes_count), "is_liked": is_liked}
 
 
 @router.get("/{id}", response_model=QuizDetailResponse)

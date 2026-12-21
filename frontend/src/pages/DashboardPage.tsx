@@ -1,11 +1,23 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock } from 'lucide-react';
+import { LogOut, PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock, Sun, Moon } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isLight, setIsLight] = useState(() => localStorage.getItem('quizarena_theme') === 'light');
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isLight) {
+      root.classList.add('light');
+      localStorage.setItem('quizarena_theme', 'light');
+    } else {
+      root.classList.remove('light');
+      localStorage.setItem('quizarena_theme', 'dark');
+    }
+  }, [isLight]);
 
   const isHostOrAdmin = Boolean(
     user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
@@ -32,6 +44,15 @@ export const DashboardPage: React.FC = () => {
           </Link>
 
           <div className="flex items-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={() => setIsLight((v) => !v)}
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+              title={isLight ? 'Chuyển sang Dark Mode' : 'Chuyển sang Light Mode'}
+              aria-label="Chuyển đổi giao diện Sáng/Tối"
+            >
+              {isLight ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-400" />}
+            </button>
             <Link
               to="/join"
               className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-600/20 hover:from-amber-500/30 hover:to-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition"
