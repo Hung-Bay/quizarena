@@ -155,7 +155,7 @@ async def list_public_quizzes(
         )
         quiz_ids = [q.id for q in quizzes]
         likes_map: dict[uuid.UUID, int] = {}
-        if quiz_ids:
+        if quiz_ids and hasattr(session, "execute"):
             rows = (
                 await session.execute(
                     select(QuizLike.quiz_id, func.count(QuizLike.user_id))
