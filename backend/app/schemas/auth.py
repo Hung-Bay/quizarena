@@ -6,6 +6,7 @@ import uuid
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 _PASSWORD_MAX = 128  # chặn mật khẩu khổng lồ: argon2 tốn tài nguyên theo độ dài
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class RegisterRequest(BaseModel):
@@ -24,9 +25,17 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=255)
     # Đăng nhập KHÔNG áp luật độ mạnh (tài khoản cũ có thể khác luật), chỉ chặn độ dài quá lớn.
     password: str = Field(min_length=1, max_length=_PASSWORD_MAX)
+
+    @field_validator("email")
+    @classmethod
+    def _check_email_format(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not _EMAIL_RE.match(cleaned):
+            raise ValueError("Email không đúng định dạng")
+        return cleaned
 
 
 class UserOut(BaseModel):

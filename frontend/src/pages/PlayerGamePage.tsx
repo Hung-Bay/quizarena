@@ -166,6 +166,8 @@ export const PlayerGamePage: React.FC = () => {
               <span>
                 {state.connectionStatus === "connected"
                   ? "Đã kết nối phòng đấu trực tiếp"
+                  : !tokenStore.getGuestToken() && !tokenStore.getAccessToken()
+                  ? "Phiên chơi không hợp lệ hoặc đã hết hạn. Vui lòng nhập mã PIN lại."
                   : "Đang kết nối WebSocket..."}
               </span>
             </div>

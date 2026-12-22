@@ -49,7 +49,11 @@ def create_app(
     #   Sentry/GlitchTip → RequestID → Log → CORS → Metrics → Exception
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"^https?://.*",
+        allow_origins=[
+            "https://requiz.io.vn",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

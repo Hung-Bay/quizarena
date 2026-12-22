@@ -8,7 +8,7 @@ import type { components } from '../types/api';
 
 const joinSchema = z.object({
   pin: z.string().length(6, 'Mã PIN gồm chính xác 6 chữ số').regex(/^\d+$/, 'Mã PIN chỉ chứa chữ số'),
-  nickname: z.string().min(1, 'Vui lòng nhập biệt danh').max(30, 'Biệt danh tối đa 30 ký tự'),
+  nickname: z.string().min(1, 'Vui lòng nhập biệt danh').max(20, 'Biệt danh tối đa 20 ký tự'),
 });
 
 export const JoinPage: React.FC = () => {
@@ -113,12 +113,14 @@ export const JoinPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
+            <label htmlFor="join-pin" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
               Mã PIN (6 số)
             </label>
             <input
+              id="join-pin"
+              name="pin"
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -137,15 +139,17 @@ export const JoinPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
+            <label htmlFor="join-nickname" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
               Biệt danh của bạn
             </label>
             <input
+              id="join-nickname"
+              name="nickname"
               type="text"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="VD: Siêu Trí Tuệ"
-              maxLength={30}
+              maxLength={20}
               className={`w-full text-center py-2.5 px-4 rounded-xl bg-slate-800/80 border text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
                 errors.nickname
                   ? 'border-red-500 focus:ring-red-500/30'
