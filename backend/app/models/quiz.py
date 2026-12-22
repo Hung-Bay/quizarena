@@ -66,6 +66,9 @@ class Quiz(Base):
         onupdate=func.now(),
         nullable=False,
     )
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
 
     owner: Mapped[User] = relationship("User", back_populates="quizzes")
     questions: Mapped[list[Question]] = relationship(

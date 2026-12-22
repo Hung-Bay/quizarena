@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -176,10 +176,20 @@ async def toggle_quiz_like(
     """Thả tim / bỏ tim bộ Quiz trong kho Public."""
     from sqlalchemy import delete, func, select
 
-    from app.models.quiz import QuizLike
+    from app.models.quiz import Quiz, QuizLike
 
     user_id = uuid.UUID(claims["sub"])
     async with session.begin():
+        quiz = (await session.execute(select(Quiz).where(Quiz.id == quiz_id))).scalar_one_or_none()
+        if (
+            quiz is None
+            or quiz.deleted_at is not None
+            or (quiz.visibility != "public" and quiz.owner_id != user_id)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Không tìm thấy bộ Quiz",
+            )
         existing = (
             await session.execute(
                 select(QuizLike).where(QuizLike.quiz_id == quiz_id, QuizLike.user_id == user_id)

@@ -384,7 +384,11 @@ export const QuizListPage: React.FC = () => {
 
                     <button
                       onClick={() => {
-                        if (window.confirm(`Xóa bộ quiz "${quiz.title}"? Hành động này không thể hoàn tác.`)) {
+                        if (
+                          window.confirm(
+                            `Xóa bộ quiz "${quiz.title}"?\n\nNếu bộ quiz này đã có dữ liệu trận đấu, bạn sẽ không thể tạo trận mới từ bộ quiz này nữa, nhưng lịch sử và báo cáo của các trận đã diễn ra vẫn được giữ lại. Bạn có chắc chắn muốn xóa?`
+                          )
+                        ) {
                           deleteQuizMutation.mutate(quiz.id);
                         }
                       }}
