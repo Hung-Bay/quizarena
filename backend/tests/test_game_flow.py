@@ -367,7 +367,11 @@ def make_host_token(host_id: uuid.UUID) -> str:
     return security.create_access_token(
         user_id=host_id,
         roles=[RoleName.HOST.value],
-        permissions=[PermissionCode.GAME_HOST_OWN.value, PermissionCode.QUIZ_WRITE_OWN.value],
+        permissions=[
+            PermissionCode.GAME_HOST_OWN.value,
+            PermissionCode.QUIZ_WRITE_OWN.value,
+            PermissionCode.GAME_PLAY.value,
+        ],
         token_version=1,
     )
 
