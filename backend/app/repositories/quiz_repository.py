@@ -14,7 +14,7 @@ async def get_by_id(
     session: AsyncSession, quiz_id: uuid.UUID, *, include_questions: bool = True
 ) -> Quiz | None:
     """Lấy thông tin Quiz theo ID, tùy chọn nạp sẵn danh sách câu hỏi và lựa chọn."""
-    stmt = select(Quiz).where(Quiz.id == quiz_id)
+    stmt = select(Quiz).where(Quiz.id == quiz_id, Quiz.deleted_at.is_(None))
     if include_questions:
         stmt = stmt.options(selectinload(Quiz.questions).selectinload(Question.options))
     result = await session.execute(stmt)
@@ -27,7 +27,7 @@ async def list_by_owner(
     """Lấy danh sách Quiz do một user tạo ra (sắp xếp giảm dần theo thời gian tạo)."""
     stmt = (
         select(Quiz)
-        .where(Quiz.owner_id == owner_id)
+        .where(Quiz.owner_id == owner_id, Quiz.deleted_at.is_(None))
         .options(selectinload(Quiz.questions))
         .order_by(Quiz.created_at.desc())
         .offset(skip)
@@ -52,6 +52,7 @@ async def list_public(
             Quiz.visibility == "public",
             Quiz.status == "published",
             Quiz.is_hidden.is_(False),
+            Quiz.deleted_at.is_(None),
         )
         .options(selectinload(Quiz.questions))
     )
@@ -80,8 +81,10 @@ async def update(session: AsyncSession, quiz: Quiz) -> Quiz:
 
 
 async def delete_quiz(session: AsyncSession, quiz: Quiz) -> None:
-    """Xóa bộ Quiz (cascade tự động xóa questions và options)."""
-    await session.delete(quiz)
+    """Xóa mềm bộ Quiz (giữ lại dữ liệu lịch sử & báo cáo trận đấu)."""
+    from datetime import UTC, datetime
+
+    quiz.deleted_at = datetime.now(UTC)
     await session.flush()
 
 

@@ -74,7 +74,7 @@ services:
   # ------------------------------------------------------------- Ứng dụng
   api:
     <<: *backend
-    command: ["uvicorn", "app.main_api:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["uvicorn", "app.main_api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
     # healthcheck lấy mặc định từ Dockerfile: GET http://127.0.0.1:8000/api/v1/healthz
     depends_on:
       migrate: { condition: service_completed_successfully }

@@ -640,17 +640,21 @@ export const GameReportPage: React.FC = () => {
                       {/* Phân bố lựa chọn */}
                       {q.option_distribution && (
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/60">
-                          {Object.entries(q.option_distribution).map(([opt, count], optIdx) => (
-                            <div
-                              key={optIdx}
-                              className="bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center justify-between text-xs"
-                            >
-                              <span className="text-slate-400 font-medium truncate max-w-[80px]" title={opt}>
-                                {opt}
-                              </span>
-                              <span className="font-bold text-slate-200">{count} lượt</span>
-                            </div>
-                          ))}
+                          {Object.entries(q.option_distribution).map(([opt, count], optIdx) => {
+                            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(opt);
+                            const label = isUuid ? `Đáp án ${String.fromCharCode(65 + optIdx)}` : opt;
+                            return (
+                              <div
+                                key={optIdx}
+                                className="bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center justify-between text-xs"
+                              >
+                                <span className="text-slate-400 font-medium truncate max-w-[100px]" title={label}>
+                                  {label}
+                                </span>
+                                <span className="font-bold text-slate-200">{count} lượt</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>

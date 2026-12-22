@@ -124,10 +124,15 @@ async def get_game_detail(
     id: uuid.UUID,
     session: DbSession,
     redis: RedisClient,
+    claims: Annotated[dict[str, Any], Depends(require_permissions(PermissionCode.GAME_PLAY))],
 ) -> GameDetailResponse:
     """Xem thông tin chi tiết trận đấu."""
+    user_id = uuid.UUID(claims["sub"])
+    roles = claims.get("roles", [])
     async with session.begin():
         detail = await game_service.get_game_detail(session, redis, game_id=id)
+    if str(detail.get("host_id")) != str(user_id) and "ADMIN" not in roles:
+        detail["pin"] = "******"
     return GameDetailResponse(**detail)
 
 
@@ -269,6 +274,7 @@ async def get_game_report(
     id: uuid.UUID,
     request: Request,
     session: DbSession,
+    claims: Annotated[dict[str, Any], Depends(require_permissions(PermissionCode.GAME_PLAY))],
 ) -> GameReportResponse:
     """Lấy báo cáo phân tích trận đấu (FR-AIRPT-01..05, RP-6).
 
