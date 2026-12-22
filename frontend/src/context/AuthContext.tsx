@@ -43,12 +43,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let mounted = true;
     (async () => {
       try {
+        if (localStorage.getItem('quizarena_has_session') !== '1') {
+          return;
+        }
         const success = await silentRefresh();
         if (success && mounted) {
           await fetchCurrentUser();
+        } else {
+          localStorage.removeItem('quizarena_has_session');
         }
       } catch {
-        // Phiên chưa đăng nhập hoặc cookie hết hạn
+        localStorage.removeItem('quizarena_has_session');
       } finally {
         if (mounted) {
           setIsLoading(false);
@@ -81,6 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const loginData = data as components['schemas']['LoginResponse'];
+    localStorage.setItem('quizarena_has_session', '1');
     tokenStore.setAccessToken(loginData.access_token);
     setUser(loginData.user);
     return { requiresOtp: false };
@@ -93,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       skipAuth: true,
     });
 
+    localStorage.setItem('quizarena_has_session', '1');
     tokenStore.setAccessToken(data.access_token);
     setUser(data.user);
   };
@@ -104,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       skipAuth: true,
     });
 
+    localStorage.setItem('quizarena_has_session', '1');
     tokenStore.setAccessToken(data.access_token);
     setUser(data.user);
   };
@@ -131,6 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // Bỏ qua lỗi mạng khi logout
     } finally {
+      localStorage.removeItem('quizarena_has_session');
       tokenStore.clearAccessToken();
       setUser(null);
     }

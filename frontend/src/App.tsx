@@ -1,20 +1,21 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { DashboardPage } from './pages/DashboardPage';
 import { JoinPage } from './pages/JoinPage';
-import { QuizListPage } from './pages/QuizListPage';
-import { QuizEditorPage } from './pages/QuizEditorPage';
-import { HostGamePage } from './pages/HostGamePage';
-import { PlayerGamePage } from './pages/PlayerGamePage';
-import { AdminPage } from './pages/AdminPage';
-import { GameReportPage } from './pages/GameReportPage';
-import { HistoryPage } from './pages/HistoryPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LandingPage } from './pages/LandingPage';
+
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const QuizListPage = lazy(() => import('./pages/QuizListPage').then((m) => ({ default: m.QuizListPage })));
+const QuizEditorPage = lazy(() => import('./pages/QuizEditorPage').then((m) => ({ default: m.QuizEditorPage })));
+const HostGamePage = lazy(() => import('./pages/HostGamePage').then((m) => ({ default: m.HostGamePage })));
+const PlayerGamePage = lazy(() => import('./pages/PlayerGamePage').then((m) => ({ default: m.PlayerGamePage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const GameReportPage = lazy(() => import('./pages/GameReportPage').then((m) => ({ default: m.GameReportPage })));
+const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,7 +31,14 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <Suspense
+            fallback={
+              <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center text-sm">
+                Đang tải...
+              </div>
+            }
+          >
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/join" element={<JoinPage />} />
@@ -76,7 +84,14 @@ export const App: React.FC = () => {
             <Route path="/games/:gameId/play" element={<PlayerGamePage />} />
 
             {/* Post-game AI Report & Feedback */}
-            <Route path="/games/:gameId/report" element={<GameReportPage />} />
+            <Route
+              path="/games/:gameId/report"
+              element={
+                <ProtectedRoute>
+                  <GameReportPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Match History */}
             <Route
@@ -128,7 +143,7 @@ export const App: React.FC = () => {
             <Route
               path="*"
               element={
-                <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
+                <main className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6 text-center">
                   <h1 className="text-5xl font-black text-indigo-400 mb-2">404</h1>
                   <p className="text-slate-400 mb-6">Trang bạn tìm không tồn tại.</p>
                   <a
@@ -137,10 +152,11 @@ export const App: React.FC = () => {
                   >
                     Về Trang Chủ
                   </a>
-                </div>
+                </main>
               }
             />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

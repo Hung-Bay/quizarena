@@ -89,11 +89,11 @@ export const RegisterPage: React.FC = () => {
 
         <div className="flex items-center justify-between mb-4">
           <Link
-            to="/join"
+            to="/"
             className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1 px-2.5 rounded-lg hover:bg-slate-800"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Tham gia thi đấu (PIN)</span>
+            <span>Về trang chủ</span>
           </Link>
           <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow-md shadow-indigo-600/30">
             Q
@@ -116,12 +116,14 @@ export const RegisterPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label htmlFor="register-name" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
               Tên hiển thị
             </label>
             <input
+              id="register-name"
+              name="displayName"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -137,10 +139,12 @@ export const RegisterPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label htmlFor="register-email" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
               Email
             </label>
             <input
+              id="register-email"
+              name="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -157,11 +161,13 @@ export const RegisterPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label htmlFor="register-password" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
               Mật khẩu (tối thiểu 8 ký tự)
             </label>
             <div className="relative">
               <input
+                id="register-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -178,7 +184,7 @@ export const RegisterPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 disabled={isSubmitting}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -188,11 +194,13 @@ export const RegisterPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label htmlFor="register-confirm-password" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
               Xác nhận mật khẩu
             </label>
             <div className="relative">
               <input
+                id="register-confirm-password"
+                name="confirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -209,7 +217,7 @@ export const RegisterPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 disabled={isSubmitting}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
                 aria-label={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'}
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
