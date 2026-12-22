@@ -180,9 +180,7 @@ async def toggle_quiz_like(
 
     user_id = uuid.UUID(claims["sub"])
     async with session.begin():
-        quiz = (
-            await session.execute(select(Quiz).where(Quiz.id == quiz_id))
-        ).scalar_one_or_none()
+        quiz = (await session.execute(select(Quiz).where(Quiz.id == quiz_id))).scalar_one_or_none()
         if (
             quiz is None
             or quiz.deleted_at is not None
