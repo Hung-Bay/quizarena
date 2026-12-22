@@ -278,7 +278,7 @@ export const GameReportPage: React.FC = () => {
         {hasPersonal && activeTab === 'personal' && report.personal_feedback && (
           <div className="space-y-6">
             {/* Top Score Banner */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-900 border border-indigo-500/30 rounded-3xl p-6 sm:p-8">
+            <div className="relative overflow-hidden bg-slate-900 border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-sm">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
                 <div className="text-center sm:text-left">
                   <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-semibold mb-3">
