@@ -521,7 +521,10 @@ class TestGetGameDetailEndpoint:
         )
         game_id = res.json()["game_id"]
 
-        detail_res = client.get(f"/api/v1/games/{game_id}")
+        detail_res = client.get(
+            f"/api/v1/games/{game_id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
         assert detail_res.status_code == 200
         detail = detail_res.json()
         assert detail["game_id"] == game_id
@@ -530,7 +533,11 @@ class TestGetGameDetailEndpoint:
 
     def test_get_game_detail_not_found(self) -> None:
         random_id = uuid.uuid4()
-        res = client.get(f"/api/v1/games/{random_id}")
+        token = make_host_token(uuid.uuid4())
+        res = client.get(
+            f"/api/v1/games/{random_id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
         assert res.status_code == 404
         assert res.json()["error"]["code"] == "GAME_NOT_FOUND"
 
