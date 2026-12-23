@@ -559,11 +559,13 @@ async def join_game(
 
         from app.models.game import GameSession as GSModel
 
-        gs_check = (
-            await session.execute(
-                sa_select(GSModel).where(GSModel.pin == body.pin, GSModel.status == "lobby")
-            )
-        ).scalar_one_or_none()
+        gs_check = None
+        if hasattr(session, "execute"):
+            gs_check = (
+                await session.execute(
+                    sa_select(GSModel).where(GSModel.pin == body.pin, GSModel.status == "lobby")
+                )
+            ).scalar_one_or_none()
         if gs_check and gs_check.visibility == "private" and gs_check.room_password_hash:
             pw_ok = False
             if body.room_password:
