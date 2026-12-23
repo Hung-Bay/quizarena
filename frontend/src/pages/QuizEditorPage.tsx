@@ -634,7 +634,7 @@ export const QuizEditorPage: React.FC = () => {
                           className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all ${
                             opt.is_correct
                               ? 'bg-emerald-600 text-white shadow-md'
-                              : 'bg-slate-700 text-slate-400 hover:bg-slate-600'
+                              : 'bg-slate-500/20 text-slate-400 border border-slate-500/30 hover:bg-slate-500/30'
                           }`}
                           title={opt.is_correct ? 'Đáp án ĐÚNG' : 'Bấm để chọn làm đáp án ĐÚNG'}
                         >
@@ -647,6 +647,7 @@ export const QuizEditorPage: React.FC = () => {
                           onChange={(e) => handleOptionChange(activeTab, oIdx, e.target.value)}
                           placeholder={`Lựa chọn ${oIdx + 1}`}
                           className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+                          style={{ backgroundColor: 'transparent', borderColor: 'transparent' }}
                         />
 
                         {curQ.type !== 'true_false' && curQ.options.length > 2 && (

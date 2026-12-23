@@ -457,7 +457,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-xs font-bold text-indigo-400">Câu {idx + 1}</span>
-                            <span className="px-2 py-0.5 text-[10px] rounded-full bg-slate-700 text-slate-300 font-medium">
+                            <span className="px-2 py-0.5 text-[10px] rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 font-medium">
                               {q.topic || 'Chung'}
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono">
