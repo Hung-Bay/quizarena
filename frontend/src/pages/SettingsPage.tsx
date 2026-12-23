@@ -29,9 +29,21 @@ export const SettingsPage: React.FC = () => {
   }, [isLight]);
 
   useEffect(() => {
-    if (user) {
-      setEmailReport(Boolean((user as { email_report_enabled?: boolean }).email_report_enabled));
-    }
+    let active = true;
+    apiRequest<{ email_report_enabled?: boolean }>('/api/v1/auth/me')
+      .then((me) => {
+        if (active && typeof me?.email_report_enabled === 'boolean') {
+          setEmailReport(me.email_report_enabled);
+        }
+      })
+      .catch(() => {
+        if (active && user) {
+          setEmailReport(Boolean((user as { email_report_enabled?: boolean }).email_report_enabled));
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   const handleToggleEmailReport = async () => {
