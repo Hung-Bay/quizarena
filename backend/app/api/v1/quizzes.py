@@ -130,10 +130,25 @@ async def list_quizzes(
     limit: int = Query(50, ge=1, le=100),
 ) -> list[QuizResponse]:
     """Lấy danh sách các Quiz do chính host đang đăng nhập tạo ra."""
+    from sqlalchemy import func, select
+
+    from app.models.quiz import QuizLike
+
     user_id = uuid.UUID(claims["sub"])
     async with session.begin():
         quizzes = await quiz_service.list_user_quizzes(session, user_id, skip=skip, limit=limit)
-    return [_to_quiz_response(q) for q in quizzes]
+        quiz_ids = [q.id for q in quizzes]
+        likes_map: dict[uuid.UUID, int] = {}
+        if quiz_ids and hasattr(session, "execute"):
+            rows = (
+                await session.execute(
+                    select(QuizLike.quiz_id, func.count(QuizLike.user_id))
+                    .where(QuizLike.quiz_id.in_(quiz_ids))
+                    .group_by(QuizLike.quiz_id)
+                )
+            ).all()
+            likes_map = {qid: int(cnt) for qid, cnt in rows}
+    return [_to_quiz_response(q, likes_count=likes_map.get(q.id, 0)) for q in quizzes]
 
 
 @router.get("/public", response_model=list[QuizResponse])

@@ -643,15 +643,30 @@ export const GameReportPage: React.FC = () => {
                           {Object.entries(q.option_distribution).map(([opt, count], optIdx) => {
                             const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(opt);
                             const label = isUuid ? `Đáp án ${String.fromCharCode(65 + optIdx)}` : opt;
+                            const correctIds = (q as { correct_option_ids?: string[] }).correct_option_ids;
+                            const isCorrectOpt = Array.isArray(correctIds)
+                              ? correctIds.includes(opt)
+                              : correctPct === 100 && count > 0;
                             return (
                               <div
                                 key={optIdx}
-                                className="bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl flex items-center justify-between text-xs"
+                                className={`border px-3 py-1.5 rounded-xl flex items-center justify-between text-xs ${
+                                  isCorrectOpt
+                                    ? 'bg-emerald-500/15 border-emerald-500/40'
+                                    : 'bg-slate-900/80 border-slate-800'
+                                }`}
                               >
-                                <span className="text-slate-400 font-medium truncate max-w-[100px]" title={label}>
+                                <span
+                                  className={`font-medium truncate max-w-[100px] ${
+                                    isCorrectOpt ? 'text-emerald-400 font-semibold' : 'text-slate-400'
+                                  }`}
+                                  title={label}
+                                >
                                   {label}
                                 </span>
-                                <span className="font-bold text-slate-200">{count} lượt</span>
+                                <span className={`font-bold ${isCorrectOpt ? 'text-emerald-400' : 'text-slate-200'}`}>
+                                  {count} lượt
+                                </span>
                               </div>
                             );
                           })}
