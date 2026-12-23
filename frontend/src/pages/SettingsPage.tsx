@@ -1,0 +1,216 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, LogOut, Mail, Moon, Sun, Settings, Check, AlertCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/apiClient';
+import { ConfirmModal } from '../components/ConfirmModal';
+
+export const SettingsPage: React.FC = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [isLight, setIsLight] = useState(() => localStorage.getItem('quizarena_theme') === 'light');
+  const [emailReport, setEmailReport] = useState<boolean>(
+    Boolean((user as { email_report_enabled?: boolean } | null)?.email_report_enabled),
+  );
+  const [isSavingPref, setIsSavingPref] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isLight) {
+      root.classList.add('light');
+      localStorage.setItem('quizarena_theme', 'light');
+    } else {
+      root.classList.remove('light');
+      localStorage.setItem('quizarena_theme', 'dark');
+    }
+  }, [isLight]);
+
+  useEffect(() => {
+    if (user) {
+      setEmailReport(Boolean((user as { email_report_enabled?: boolean }).email_report_enabled));
+    }
+  }, [user]);
+
+  const handleToggleEmailReport = async () => {
+    const nextValue = !emailReport;
+    setEmailReport(nextValue);
+    setIsSavingPref(true);
+    setFeedback(null);
+    try {
+      await apiRequest('/api/v1/auth/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ email_report_enabled: nextValue }),
+      });
+      setFeedback({
+        type: 'success',
+        text: nextValue
+          ? 'Đã bật gửi báo cáo kết quả về email sau mỗi trận đấu.'
+          : 'Đã tắt gửi báo cáo kết quả về email.',
+      });
+    } catch (err: unknown) {
+      setEmailReport(!nextValue);
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể lưu cài đặt. Vui lòng thử lại.',
+      });
+    } finally {
+      setIsSavingPref(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-10">
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/dashboard"
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              title="Về Dashboard"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <div className="flex items-center gap-2">
+              <Settings className="w-5 h-5 text-indigo-400" />
+              <h1 className="font-extrabold text-lg text-white">Cài đặt</h1>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+        {feedback && (
+          <div
+            className={`p-3.5 rounded-xl border text-sm flex items-center gap-2.5 ${
+              feedback.type === 'success'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+            }`}
+          >
+            {feedback.type === 'success' ? (
+              <Check className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+        )}
+
+        {/* Giao diện */}
+        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-bold text-white">Giao diện</h2>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center">
+                {isLight ? (
+                  <Sun className="w-5 h-5 text-amber-400" />
+                ) : (
+                  <Moon className="w-5 h-5 text-indigo-400" />
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">Chế độ Sáng / Tối</p>
+                <p className="text-xs text-slate-400">
+                  Hiện tại: {isLight ? 'Chế độ Sáng (Light Mode)' : 'Chế độ Tối (Dark Mode)'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isLight}
+              onClick={() => setIsLight((v) => !v)}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                isLight ? 'bg-amber-500' : 'bg-indigo-600'
+              }`}
+              title={isLight ? 'Chuyển sang Dark Mode' : 'Chuyển sang Light Mode'}
+            >
+              <span
+                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 ${
+                  isLight ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
+        {/* Thông báo Email */}
+        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-bold text-white">Thông báo</h2>
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center">
+                <Mail className="w-5 h-5 text-cyan-400" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Gửi báo cáo về email sau mỗi trận đấu
+                </p>
+                <p className="text-xs text-slate-400">
+                  Nhận bản tóm tắt kết quả về {user?.email} khi trận đấu kết thúc.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={emailReport}
+              disabled={isSavingPref}
+              onClick={handleToggleEmailReport}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 ${
+                emailReport ? 'bg-emerald-500' : 'bg-slate-700'
+              }`}
+              title={emailReport ? 'Tắt gửi báo cáo email' : 'Bật gửi báo cáo email'}
+            >
+              <span
+                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 ${
+                  emailReport ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </section>
+
+        {/* Tài khoản */}
+        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 className="text-base font-bold text-white">Tài khoản</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-white">{user?.display_name || user?.email}</p>
+              <p className="text-xs text-slate-400">{user?.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowLogoutConfirm(true)}
+              className="px-4 py-2.5 rounded-xl bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 border border-rose-500/30 text-sm font-semibold flex items-center justify-center gap-2 transition"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <ConfirmModal
+        isOpen={showLogoutConfirm}
+        title="Đăng xuất"
+        message="Bạn có chắc chắn muốn đăng xuất khỏi tài khoản QuizArena?"
+        confirmLabel="Đăng xuất"
+        cancelLabel="Hủy"
+        variant="danger"
+        onConfirm={handleLogout}
+        onCancel={() => setShowLogoutConfirm(false)}
+      />
+    </div>
+  );
+};

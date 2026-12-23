@@ -41,6 +41,7 @@ from app.schemas.games import (
     GameResultsResponse,
     JoinGameRequest,
     JoinGameResponse,
+    LobbyRoomItemResponse,
     UserGameHistoryItemResponse,
 )
 from app.services import game_service
@@ -65,6 +66,16 @@ async def create_game(
 ) -> CreateGameResponse:
     """Host tạo một trận đấu mới từ Quiz đã xuất bản (GM-1, GM-13)."""
     host_id = uuid.UUID(claims["sub"])
+    if body.visibility == "private" and not (body.room_password and body.room_password.strip()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Phòng riêng tư (Private) cần có mật khẩu.",
+        )
+
+    pw_hash: str | None = None
+    if body.visibility == "private" and body.room_password:
+        pw_hash = await security.hash_password_async(body.room_password.strip())
+
     async with session.begin():
         game = await game_service.create_game(
             session,
@@ -73,6 +84,12 @@ async def create_game(
             quiz_id=body.quiz_id,
             strategy_id=body.strategy_id,
         )
+        game.room_name = (body.room_name or "").strip() or game.quiz_snapshot.get(
+            "title", "Phòng đấu"
+        )
+        game.visibility = body.visibility
+        game.room_password_hash = pw_hash
+        await session.flush()
 
     return CreateGameResponse(
         game_id=game.id,
@@ -117,6 +134,63 @@ async def list_games(
         )
         for g in games
     ]
+
+
+@router.get("/lobby", response_model=list[LobbyRoomItemResponse])
+async def list_lobby_rooms(
+    session: DbSession,
+    search: str | None = None,
+) -> list[LobbyRoomItemResponse]:
+    """Liệt kê các phòng đấu Online đang ở trạng thái chờ (lobby)."""
+    from sqlalchemy import func, select
+
+    from app.models.game import GamePlayer, GameSession
+
+    stmt = (
+        select(GameSession, func.count(GamePlayer.id).label("player_count"))
+        .outerjoin(GamePlayer, GamePlayer.session_id == GameSession.id)
+        .where(GameSession.status == "lobby", GameSession.visibility == "online")
+        .group_by(GameSession.id)
+        .order_by(GameSession.created_at.desc())
+        .limit(100)
+    )
+    rows = (await session.execute(stmt)).all()
+    q = (search or "").strip().lower()
+    items: list[LobbyRoomItemResponse] = []
+    for gs, p_count in rows:
+        r_name = gs.room_name or gs.quiz_snapshot.get("title", "Phòng đấu")
+        q_title = gs.quiz_snapshot.get("title", "")
+        if q and q not in r_name.lower() and q not in q_title.lower():
+            continue
+        items.append(
+            LobbyRoomItemResponse(
+                game_id=gs.id,
+                pin=gs.pin,
+                room_name=r_name,
+                quiz_title=q_title,
+                visibility=gs.visibility,
+                player_count=int(p_count or 0),
+                total_questions=int(gs.quiz_snapshot.get("total_questions", 0)),
+                created_at=gs.created_at,
+            )
+        )
+    return items
+
+
+@router.get("/random", response_model=LobbyRoomItemResponse)
+async def get_random_lobby_room(
+    session: DbSession,
+) -> LobbyRoomItemResponse:
+    """Chọn ngẫu nhiên một phòng Online đang mở lobby."""
+    import random
+
+    rooms = await list_lobby_rooms(session, search=None)
+    if not rooms:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hiện chưa có phòng đấu online nào đang chờ.",
+        )
+    return random.choice(rooms)
 
 
 @router.get("/{id}", response_model=GameDetailResponse)
@@ -479,6 +553,28 @@ async def join_game(
                             raw_token = token_candidate
             except Exception:
                 pass  # Nếu token lỗi hoặc không hợp lệ -> xử lý như khách vãng lai
+
+        # Kiểm tra mật khẩu nếu phòng là private
+        from sqlalchemy import select as sa_select
+
+        from app.models.game import GameSession as GSModel
+
+        gs_check = (
+            await session.execute(
+                sa_select(GSModel).where(GSModel.pin == body.pin, GSModel.status == "lobby")
+            )
+        ).scalar_one_or_none()
+        if gs_check and gs_check.visibility == "private" and gs_check.room_password_hash:
+            pw_ok = False
+            if body.room_password:
+                pw_ok = await security.verify_password_or_dummy_async(
+                    body.room_password.strip(), gs_check.room_password_hash
+                )
+            if not pw_ok:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Mật khẩu phòng không đúng hoặc bị bỏ trống.",
+                )
 
         token, token_type, game_id, player_id, nickname = await game_service.join_game(
             session,

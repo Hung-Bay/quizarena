@@ -198,7 +198,7 @@ export const HistoryPage: React.FC = () => {
               onClick={() => navigate('/join')}
               className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold whitespace-nowrap transition"
             >
-              Nhập mã PIN
+              Game
             </button>
           </div>
         </div>
@@ -307,7 +307,7 @@ export const HistoryPage: React.FC = () => {
                   onClick={() => navigate('/join')}
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-semibold text-sm transition"
                 >
-                  Nhập mã PIN ngay
+                  Game ngay
                 </button>
               </div>
             )}

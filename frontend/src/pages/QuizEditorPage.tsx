@@ -360,9 +360,10 @@ export const QuizEditorPage: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button
               onClick={() => setIsAiModalOpen(true)}
-              className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600/20 to-cyan-600/20 hover:from-indigo-600/30 hover:to-cyan-600/30 text-cyan-300 border border-cyan-500/30 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all"
+              title="Thêm từ AI"
+              className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
             >
-              <Sparkles className="w-4 h-4 text-cyan-400" />
+              <Sparkles className="w-4 h-4" />
               <span className="hidden sm:inline">Thêm từ AI</span>
             </button>
 

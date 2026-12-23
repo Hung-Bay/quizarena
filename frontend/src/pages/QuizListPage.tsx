@@ -4,11 +4,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { AiGenerateModal } from '../components/AiGenerateModal';
+import { ConfirmModal } from '../components/ConfirmModal';
 import {
   ArrowLeft,
   PlusCircle,
   Sparkles,
-  Play,
   Edit,
   Trash2,
   FileQuestion,
@@ -33,6 +33,11 @@ export const QuizListPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isPublicModalOpen, setIsPublicModalOpen] = useState(false);
+  const [quizToDelete, setQuizToDelete] = useState<QuizItem | null>(null);
+  const [mySearchQuery, setMySearchQuery] = useState('');
+  const [mySortBy, setMySortBy] = useState<'newest' | 'oldest' | 'most_liked'>('newest');
+  const pageSize = typeof window !== 'undefined' && window.innerWidth < 768 ? 6 : 12;
+  const [visibleCount, setVisibleCount] = useState(pageSize);
   const [publicSearch, setPublicSearch] = useState('');
   const [cloningQuizId, setCloningQuizId] = useState<string | null>(null);
   const [clonedQuizIds, setClonedQuizIds] = useState<Set<string>>(new Set());
@@ -105,22 +110,6 @@ export const QuizListPage: React.FC = () => {
       q.title.toLowerCase().includes(kw) ||
       (q.description || '').toLowerCase().includes(kw)
     );
-  });
-
-  // Mutation tạo trận đấu mới từ Quiz đã xuất bản
-  const createGameMutation = useMutation({
-    mutationFn: (quizId: string) =>
-      apiRequest<components['schemas']['CreateGameResponse']>('/api/v1/games', {
-        method: 'POST',
-        body: JSON.stringify({ quiz_id: quizId, strategy_id: 'standard' }),
-      }),
-    onSuccess: (data) => {
-      // Chuyển sang trang Host trận đấu
-      navigate(`/host/${data.game_id}`, { state: { pin: data.pin, gameId: data.game_id } });
-    },
-    onError: (err: any) => {
-      setActionError(err?.message || 'Không thể tạo phòng đấu. Vui lòng đảm bảo Quiz đã được xuất bản.');
-    },
   });
 
   const deleteQuizMutation = useMutation({
@@ -329,102 +318,160 @@ export const QuizListPage: React.FC = () => {
           </div>
         ) : (
           /* Quizzes Grid */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {quizzes.map((quiz) => {
-              const isPublished = quiz.status === 'published';
-              const canHost = isPublished && (quiz.question_count ?? 0) > 0;
+          (() => {
+            const q = mySearchQuery.trim().toLowerCase();
+            const filtered = quizzes
+              .filter((item) =>
+                !q ||
+                item.title.toLowerCase().includes(q) ||
+                (item.description || '').toLowerCase().includes(q),
+              )
+              .slice()
+              .sort((a, b) => {
+                if (mySortBy === 'most_liked') {
+                  const la = (a as QuizItem & { likes_count?: number }).likes_count ?? 0;
+                  const lb = (b as QuizItem & { likes_count?: number }).likes_count ?? 0;
+                  return lb - la;
+                }
+                const ta = new Date(a.created_at || 0).getTime();
+                const tb = new Date(b.created_at || 0).getTime();
+                return mySortBy === 'oldest' ? ta - tb : tb - ta;
+              });
+            const visible = filtered.slice(0, visibleCount);
+            const hasMore = filtered.length > visibleCount;
 
-              return (
-                <div
-                  key={quiz.id}
-                  className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-3xl p-6 flex flex-col justify-between transition-all group shadow-lg"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase border ${
-                          isPublished
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                        }`}
-                      >
-                        {isPublished ? 'Đã Xuất Bản' : 'Bản Nháp'}
-                      </span>
-                      <span className="text-xs text-slate-500 flex items-center gap-1 font-mono">
-                        <Layers className="w-3.5 h-3.5" />
-                        v{quiz.version}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg font-bold text-white mb-1.5 group-hover:text-indigo-400 transition-colors line-clamp-1">
-                      {quiz.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2 mb-4 min-h-[32px]">
-                      {quiz.description || 'Chưa có mô tả chi tiết cho bộ câu hỏi này.'}
-                    </p>
-
-                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-6 py-2 px-3 rounded-xl bg-slate-800/40 border border-slate-700/40">
-                      <span className="flex items-center gap-1.5 font-medium text-slate-300">
-                        <FileQuestion className="w-4 h-4 text-indigo-400" />
-                        {quiz.question_count || 0} câu hỏi
-                      </span>
-                      <span className="text-slate-600">•</span>
-                      <span className="capitalize">{quiz.visibility}</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                    <Link
-                      to={`/quizzes/${quiz.id}/edit`}
-                      className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                    >
-                      <Edit className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Sửa</span>
-                    </Link>
-
-                    <button
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Xóa bộ quiz "${quiz.title}"?\n\nNếu bộ quiz này đã có dữ liệu trận đấu, bạn sẽ không thể tạo trận mới từ bộ quiz này nữa, nhưng lịch sử và báo cáo của các trận đã diễn ra vẫn được giữ lại. Bạn có chắc chắn muốn xóa?`
-                          )
-                        ) {
-                          deleteQuizMutation.mutate(quiz.id);
-                        }
+            return (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={mySearchQuery}
+                      onChange={(e) => {
+                        setMySearchQuery(e.target.value);
+                        setVisibleCount(pageSize);
                       }}
-                      disabled={deleteQuizMutation.isPending && deleteQuizMutation.variables === quiz.id}
-                      className="p-2 rounded-xl bg-slate-800 hover:bg-red-600/20 text-slate-400 hover:text-red-400 transition-colors disabled:opacity-50"
-                      title="Xóa bộ quiz"
-                    >
-                      {deleteQuizMutation.isPending && deleteQuizMutation.variables === quiz.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => createGameMutation.mutate(quiz.id)}
-                      disabled={!canHost || createGameMutation.isPending}
-                      className={`py-2 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md ${
-                        canHost
-                          ? 'bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white shadow-emerald-600/20'
-                          : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/60'
-                      }`}
-                      title={!isPublished ? 'Cần xuất bản trước khi mở phòng' : undefined}
-                    >
-                      {createGameMutation.isPending ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                      )}
-                      <span>Mở Phòng Live</span>
-                    </button>
+                      placeholder="Tìm kiếm bộ quiz của bạn..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
                   </div>
+                  <select
+                    value={mySortBy}
+                    onChange={(e) => {
+                      setMySortBy(e.target.value as 'newest' | 'oldest' | 'most_liked');
+                      setVisibleCount(pageSize);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="newest">Mới nhất</option>
+                    <option value="oldest">Cũ nhất</option>
+                    <option value="most_liked">Nhiều tim nhất</option>
+                  </select>
                 </div>
-              );
-            })}
-          </div>
+
+                {filtered.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400 text-sm">
+                    Không tìm thấy bộ quiz nào phù hợp với từ khóa &ldquo;{mySearchQuery}&rdquo;.
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {visible.map((quiz) => {
+                        const isPublished = quiz.status === 'published';
+                        const likesCount = (quiz as QuizItem & { likes_count?: number }).likes_count ?? 0;
+
+                        return (
+                          <div
+                            key={quiz.id}
+                            className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-3xl p-6 flex flex-col justify-between transition-all group shadow-lg"
+                          >
+                            <div>
+                              <div className="flex items-center justify-between gap-2 mb-3">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase border ${
+                                    isPublished
+                                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                      : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                  }`}
+                                >
+                                  {isPublished ? 'Đã Xuất Bản' : 'Bản Nháp'}
+                                </span>
+                                <span className="text-xs text-slate-500 flex items-center gap-1 font-mono">
+                                  <Layers className="w-3.5 h-3.5" />
+                                  v{quiz.version}
+                                </span>
+                              </div>
+
+                              <h3 className="text-lg font-bold text-white mb-1.5 group-hover:text-indigo-400 transition-colors line-clamp-1">
+                                {quiz.title}
+                              </h3>
+                              <p className="text-xs text-slate-400 line-clamp-2 mb-4 min-h-[32px]">
+                                {quiz.description || 'Chưa có mô tả chi tiết cho bộ câu hỏi này.'}
+                              </p>
+
+                              <div className="flex items-center flex-wrap gap-3 text-xs text-slate-400 mb-6 py-2 px-3 rounded-xl bg-slate-800/40 border border-slate-700/40">
+                                <span className="flex items-center gap-1.5 font-medium text-slate-300">
+                                  <FileQuestion className="w-4 h-4 text-indigo-400" />
+                                  {quiz.question_count || 0} câu hỏi
+                                </span>
+                                <span className="text-slate-600">•</span>
+                                <span className="capitalize">{quiz.visibility}</span>
+                                {quiz.visibility === 'public' && (
+                                  <>
+                                    <span className="text-slate-600">•</span>
+                                    <span className="inline-flex items-center gap-1 text-rose-400 font-semibold">
+                                      <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+                                      {likesCount}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                              <Link
+                                to={`/quizzes/${quiz.id}/edit`}
+                                className="py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                              >
+                                <Edit className="w-3.5 h-3.5 text-indigo-400" />
+                                <span>Xem / Sửa</span>
+                              </Link>
+
+                              <button
+                                onClick={() => setQuizToDelete(quiz)}
+                                disabled={deleteQuizMutation.isPending && deleteQuizMutation.variables === quiz.id}
+                                className="p-2 rounded-xl bg-slate-800 hover:bg-red-600/20 text-slate-400 hover:text-red-400 transition-colors disabled:opacity-50"
+                                title="Xóa bộ quiz"
+                              >
+                                {deleteQuizMutation.isPending && deleteQuizMutation.variables === quiz.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {hasMore && (
+                      <div className="flex justify-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleCount((prev) => prev + pageSize)}
+                          className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-700 transition-colors"
+                        >
+                          Xem thêm ({filtered.length - visibleCount} bộ quiz còn lại)
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })()
         )}
       </main>
 
@@ -531,11 +578,11 @@ export const QuizListPage: React.FC = () => {
                               title="Thích bộ quiz này"
                               className={`h-10 px-2.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold border transition-all ${
                                 liked
-                                  ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-rose-500/40 hover:text-rose-400'
+                                  ? 'bg-rose-500/20 border-rose-500/50 text-rose-500'
+                                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-rose-500/40 hover:text-rose-500'
                               }`}
                             >
-                              <Heart className={`w-4 h-4 ${liked ? 'fill-rose-400' : ''}`} />
+                              <Heart className={`w-4 h-4 ${liked ? 'fill-rose-500 text-rose-500' : ''}`} />
                               <span>{count}</span>
                             </button>
                           );
@@ -569,6 +616,28 @@ export const QuizListPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(quizToDelete)}
+        title="Xóa bộ quiz"
+        message={
+          quizToDelete
+            ? `Xóa bộ quiz "${quizToDelete.title}"? Nếu bộ quiz này đã có dữ liệu trận đấu, bạn sẽ không thể tạo trận mới từ bộ quiz này nữa, nhưng lịch sử và báo cáo của các trận đã diễn ra vẫn được giữ lại.`
+            : ''
+        }
+        confirmLabel="Xóa"
+        cancelLabel="Hủy"
+        variant="danger"
+        isLoading={Boolean(quizToDelete && deleteQuizMutation.isPending && deleteQuizMutation.variables === quizToDelete.id)}
+        onConfirm={() => {
+          if (quizToDelete) {
+            deleteQuizMutation.mutate(quizToDelete.id, {
+              onSettled: () => setQuizToDelete(null),
+            });
+          }
+        }}
+        onCancel={() => setQuizToDelete(null)}
+      />
     </div>
   );
 };

@@ -1,23 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock, Sun, Moon } from 'lucide-react';
+import { PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock, Settings } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const [isLight, setIsLight] = useState(() => localStorage.getItem('quizarena_theme') === 'light');
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isLight) {
-      root.classList.add('light');
-      localStorage.setItem('quizarena_theme', 'light');
-    } else {
-      root.classList.remove('light');
-      localStorage.setItem('quizarena_theme', 'dark');
-    }
-  }, [isLight]);
+  const { user } = useAuth();
 
   const isHostOrAdmin = Boolean(
     user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
@@ -25,11 +12,6 @@ export const DashboardPage: React.FC = () => {
   const isAdmin = Boolean(
     user?.roles?.some((r) => String(r).toUpperCase() === 'ADMIN'),
   );
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -44,15 +26,6 @@ export const DashboardPage: React.FC = () => {
           </Link>
 
           <div className="flex items-center gap-3 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => setIsLight((v) => !v)}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-              title={isLight ? 'Chuyển sang Dark Mode' : 'Chuyển sang Light Mode'}
-              aria-label="Chuyển đổi giao diện Sáng/Tối"
-            >
-              {isLight ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-400" />}
-            </button>
             <Link
               to="/join"
               className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-600/20 hover:from-amber-500/30 hover:to-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition"
@@ -79,14 +52,14 @@ export const DashboardPage: React.FC = () => {
               </Link>
             )}
 
-            <button
-              onClick={handleLogout}
+            <Link
+              to="/settings"
               className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors flex items-center gap-2 text-sm"
-              title="Đăng xuất"
+              title="Cài đặt"
             >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Đăng xuất</span>
-            </button>
+              <Settings className="w-4 h-4" />
+              <span className="hidden sm:inline">Cài đặt</span>
+            </Link>
           </div>
         </div>
       </header>
@@ -104,16 +77,16 @@ export const DashboardPage: React.FC = () => {
 
         {/* Action cards 2x2 trên máy tính, 1 cột trên mobile */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          <Link to="/join" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/50 transition-all group">
+          <Link to="/lobby" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-amber-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-amber-600/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4 group-hover:scale-105 transition-transform">
               <Gamepad2 className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-bold text-white mb-2">Tham Gia Trận Đấu</h2>
             <p className="text-slate-400 text-sm mb-4">
-              Nhập mã PIN 6 số hoặc quét mã QR để tham gia phòng thi đấu của Host.
+              Xem danh sách phòng online, tìm trận ngẫu nhiên, tạo phòng hoặc nhập mã PIN.
             </p>
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-400 hover:text-amber-300">
-              Nhập PIN tham gia &rarr;
+              Vào sảnh phòng đấu &rarr;
             </span>
           </Link>
 
@@ -154,9 +127,9 @@ export const DashboardPage: React.FC = () => {
             <div className="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:scale-105 transition-transform">
               <Play className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-white mb-2">Mở Phòng Đấu Live</h2>
+            <h2 className="text-lg font-bold text-white mb-2">Quản Lý Quiz</h2>
             <p className="text-slate-400 text-sm mb-4">
-              Khởi tạo phòng đấu thời gian thực với mã PIN và mã QR để người chơi tham gia.
+              Xem, tìm kiếm, chỉnh sửa và xóa các bộ đề trắc nghiệm của bạn.
             </p>
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-400 hover:text-emerald-300">
               Chọn Quiz để Host &rarr;

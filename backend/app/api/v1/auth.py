@@ -23,6 +23,7 @@ from app.schemas.auth import (
     MessageResponse,
     RegisterRequest,
     TokenResponse,
+    UpdatePreferencesRequest,
     UserOut,
     VerifyOtpRequest,
 )
@@ -258,6 +259,26 @@ async def me(
         email=current_user.email,
         display_name=current_user.display_name,
         roles=roles,
+        email_report_enabled=bool(current_user.email_report_enabled),
+    )
+
+
+@router.patch("/me/preferences", response_model=UserOut)
+async def update_preferences(
+    body: UpdatePreferencesRequest,
+    session: Session,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> UserOut:
+    current_user.email_report_enabled = body.email_report_enabled
+    await session.commit()
+    await session.refresh(current_user)
+    roles = await users.get_roles(session, current_user.id)
+    return UserOut(
+        id=current_user.id,
+        email=current_user.email,
+        display_name=current_user.display_name,
+        roles=roles,
+        email_report_enabled=bool(current_user.email_report_enabled),
     )
 
 

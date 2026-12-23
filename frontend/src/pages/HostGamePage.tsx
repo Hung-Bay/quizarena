@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useGameSocket } from "../hooks/useGameSocket";
 import { tokenStore } from "../services/tokenStore";
 import { apiRequest } from "../services/apiClient";
+import { ConfirmModal } from "../components/ConfirmModal";
 import {
   ArrowLeft,
   Home,
@@ -56,6 +57,9 @@ export const HostGamePage: React.FC = () => {
   const location = useLocation();
   const initialPin = (location.state as { pin?: string } | null)?.pin;
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [playerToKick, setPlayerToKick] = useState<{ id: string; nickname: string } | null>(null);
+  const [autoNextSeconds, setAutoNextSeconds] = useState<number | null>(null);
+  const [autoNextPaused, setAutoNextPaused] = useState(false);
 
   useEffect(() => {
     // Đảm bảo Host luôn dùng Access Token của tài khoản, không bị vướng Guest Token cũ
@@ -69,6 +73,31 @@ export const HostGamePage: React.FC = () => {
     hostEndGame,
     hostKickPlayer,
   } = useGameSocket(gameId || "", null, initialPin);
+
+  useEffect(() => {
+    if (state.status !== "question_result") {
+      setAutoNextSeconds(null);
+      setAutoNextPaused(false);
+      return;
+    }
+    setAutoNextSeconds(10);
+    setAutoNextPaused(false);
+  }, [state.status, state.currentQuestion?.question_id]);
+
+  useEffect(() => {
+    if (state.status !== "question_result" || autoNextPaused || autoNextSeconds === null) {
+      return;
+    }
+    if (autoNextSeconds <= 0) {
+      hostNextQuestion();
+      setAutoNextSeconds(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAutoNextSeconds((s) => (s === null ? null : s - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [state.status, autoNextPaused, autoNextSeconds, hostNextQuestion]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -217,11 +246,7 @@ export const HostGamePage: React.FC = () => {
                   state.players.map((p) => (
                     <div
                       key={p.id}
-                      onClick={() => {
-                        if (window.confirm(`Bạn có chắc muốn kick "${p.nickname}"? (Cấm vào lại 10 phút)`)) {
-                          hostKickPlayer(p.id);
-                        }
-                      }}
+                      onClick={() => setPlayerToKick({ id: p.id, nickname: p.nickname })}
                       className="group flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-slate-200 hover:text-rose-300 transition-all cursor-pointer font-bold text-sm shadow-sm"
                     >
                       <span>{p.nickname}</span>
@@ -352,6 +377,24 @@ export const HostGamePage: React.FC = () => {
                   {state.questionResult.explanation}
                 </div>
               )}
+
+              {autoNextSeconds !== null && (
+                <div className="mt-6 flex items-center justify-center gap-3 text-sm text-slate-300">
+                  <Clock className="w-4 h-4 text-amber-400" />
+                  <span>
+                    {autoNextPaused
+                      ? "Đã tạm dừng tự động chuyển câu"
+                      : `Tự động chuyển câu tiếp theo sau ${autoNextSeconds}s`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAutoNextPaused((p) => !p)}
+                    className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition"
+                  >
+                    {autoNextPaused ? "Tiếp tục" : "Tạm dừng"}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -442,6 +485,25 @@ export const HostGamePage: React.FC = () => {
       <footer className="px-6 py-3 bg-slate-900/60 border-t border-slate-800 text-center text-xs text-slate-500">
         QuizArena Live Engine · WebSocket v1 · Redis Pub/Sub Broadcast
       </footer>
+      <ConfirmModal
+        isOpen={Boolean(playerToKick)}
+        title="Kick người chơi"
+        message={
+          playerToKick
+            ? `Bạn có chắc muốn kick "${playerToKick.nickname}"? Người chơi sẽ bị cấm vào lại trong 10 phút.`
+            : ""
+        }
+        confirmLabel="Kick"
+        cancelLabel="Hủy"
+        variant="danger"
+        onConfirm={() => {
+          if (playerToKick) {
+            hostKickPlayer(playerToKick.id);
+            setPlayerToKick(null);
+          }
+        }}
+        onCancel={() => setPlayerToKick(null)}
+      />
     </div>
   );
 };
