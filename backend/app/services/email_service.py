@@ -43,3 +43,26 @@ async def send_otp_email(to_email: str, code: str) -> None:
         f"Trân trọng,\nQuizArena"
     )
     await asyncio.to_thread(_send_smtp_sync, to_email, subject, body)
+
+
+async def send_game_report_email(
+    to_email: str,
+    *,
+    quiz_title: str,
+    nickname: str,
+    final_score: int,
+    final_rank: int,
+    total_players: int,
+    game_id: str,
+) -> None:
+    """Gửi email tóm tắt kết quả trận đấu cho người dùng đã bật email_report_enabled."""
+    subject = f"[QuizArena] Báo cáo kết quả trận đấu: {quiz_title}"
+    body = (
+        f"Xin chào {nickname},\n\n"
+        f'Trận đấu "{quiz_title}" đã kết thúc! Dưới đây là kết quả của bạn:\n'
+        f"- Hạng: #{final_rank} / {total_players}\n"
+        f"- Tổng điểm: {final_score}\n\n"
+        f"Xem báo cáo chi tiết tại: https://requiz.io.vn/games/{game_id}/report\n\n"
+        f"Trân trọng,\nQuizArena"
+    )
+    await asyncio.to_thread(_send_smtp_sync, to_email, subject, body)

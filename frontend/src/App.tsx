@@ -16,6 +16,9 @@ const PlayerGamePage = lazy(() => import('./pages/PlayerGamePage').then((m) => (
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const GameReportPage = lazy(() => import('./pages/GameReportPage').then((m) => ({ default: m.GameReportPage })));
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const LobbyPage = lazy(() => import('./pages/LobbyPage').then((m) => ({ default: m.LobbyPage })));
+const CreateRoomPage = lazy(() => import('./pages/CreateRoomPage').then((m) => ({ default: m.CreateRoomPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,6 +56,33 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute>
                   <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/lobby"
+              element={
+                <ProtectedRoute>
+                  <LobbyPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/games/create"
+              element={
+                <ProtectedRoute>
+                  <CreateRoomPage />
                 </ProtectedRoute>
               }
             />

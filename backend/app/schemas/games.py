@@ -14,6 +14,13 @@ class CreateGameRequest(BaseModel):
     strategy_id: str = Field(
         default="standard", description="Chiến lược tính điểm (standard / binary)"
     )
+    room_name: str | None = Field(default=None, max_length=100, description="Tên phòng đấu")
+    visibility: Literal["online", "private"] = Field(
+        default="online", description="Chế độ phòng: online (công khai) hoặc private (riêng tư)"
+    )
+    room_password: str | None = Field(
+        default=None, max_length=64, description="Mật khẩu phòng (chỉ dùng cho phòng private)"
+    )
 
 
 class CreateGameResponse(BaseModel):
@@ -65,6 +72,20 @@ class JoinGameRequest(BaseModel):
     nickname: str = Field(
         min_length=2, max_length=20, description="Biệt danh trong trận (2-20 ký tự)"
     )
+    room_password: str | None = Field(
+        default=None, max_length=64, description="Mật khẩu phòng (nếu là phòng private)"
+    )
+
+
+class LobbyRoomItemResponse(BaseModel):
+    game_id: uuid.UUID
+    pin: str
+    room_name: str
+    quiz_title: str
+    visibility: str
+    player_count: int
+    total_questions: int
+    created_at: datetime
 
 
 class JoinGameResponse(BaseModel):

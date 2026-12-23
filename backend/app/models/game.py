@@ -40,6 +40,9 @@ class GameSession(Base):
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     pin: Mapped[str] = mapped_column(String(6), nullable=False, index=True)
+    room_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    visibility: Mapped[str] = mapped_column(String(20), nullable=False, default="online")
+    room_password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="lobby", index=True)
     strategy_id: Mapped[str] = mapped_column(String(32), nullable=False, default="standard")
     quiz_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)

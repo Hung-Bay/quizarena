@@ -43,6 +43,11 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     roles: list[str]
+    email_report_enabled: bool = False
+
+
+class UpdatePreferencesRequest(BaseModel):
+    email_report_enabled: bool
 
 
 class TokenResponse(BaseModel):

@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -130,29 +130,13 @@ async def list_quizzes(
     limit: int = Query(50, ge=1, le=100),
 ) -> list[QuizResponse]:
     """Lấy danh sách các Quiz do chính host đang đăng nhập tạo ra."""
-    user_id = uuid.UUID(claims["sub"])
-    async with session.begin():
-        quizzes = await quiz_service.list_user_quizzes(session, user_id, skip=skip, limit=limit)
-    return [_to_quiz_response(q) for q in quizzes]
-
-
-@router.get("/public", response_model=list[QuizResponse])
-async def list_public_quizzes(
-    session: DatabaseSession,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100),
-    tag: str | None = Query(None),
-    search: str | None = Query(None),
-) -> list[QuizResponse]:
-    """Lấy danh sách các Quiz công khai và đã xuất bản (QZ-5)."""
     from sqlalchemy import func, select
 
     from app.models.quiz import QuizLike
 
+    user_id = uuid.UUID(claims["sub"])
     async with session.begin():
-        quizzes = await quiz_service.list_public_quizzes(
-            session, skip=skip, limit=limit, tag=tag, search=search
-        )
+        quizzes = await quiz_service.list_user_quizzes(session, user_id, skip=skip, limit=limit)
         quiz_ids = [q.id for q in quizzes]
         likes_map: dict[uuid.UUID, int] = {}
         if quiz_ids and hasattr(session, "execute"):
@@ -165,6 +149,68 @@ async def list_public_quizzes(
             ).all()
             likes_map = {qid: int(cnt) for qid, cnt in rows}
     return [_to_quiz_response(q, likes_count=likes_map.get(q.id, 0)) for q in quizzes]
+
+
+@router.get("/public", response_model=list[QuizResponse])
+async def list_public_quizzes(
+    request: Request,
+    session: DatabaseSession,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    tag: str | None = Query(None),
+    search: str | None = Query(None),
+) -> list[QuizResponse]:
+    """Lấy danh sách các Quiz công khai và đã xuất bản (QZ-5)."""
+    from sqlalchemy import func, select
+
+    from app.core import security
+    from app.models.quiz import QuizLike
+
+    current_user_id: uuid.UUID | None = None
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.lower().startswith("bearer "):
+        try:
+            claims = security.decode_token(auth_header.split()[1], expected_type="access")
+            sub = claims.get("sub")
+            if sub:
+                current_user_id = uuid.UUID(str(sub))
+        except Exception:
+            current_user_id = None
+
+    async with session.begin():
+        quizzes = await quiz_service.list_public_quizzes(
+            session, skip=skip, limit=limit, tag=tag, search=search
+        )
+        quiz_ids = [q.id for q in quizzes]
+        likes_map: dict[uuid.UUID, int] = {}
+        liked_ids: set[uuid.UUID] = set()
+        if quiz_ids and hasattr(session, "execute"):
+            rows = (
+                await session.execute(
+                    select(QuizLike.quiz_id, func.count(QuizLike.user_id))
+                    .where(QuizLike.quiz_id.in_(quiz_ids))
+                    .group_by(QuizLike.quiz_id)
+                )
+            ).all()
+            likes_map = {qid: int(cnt) for qid, cnt in rows}
+            if current_user_id is not None:
+                liked_rows = (
+                    await session.execute(
+                        select(QuizLike.quiz_id).where(
+                            QuizLike.quiz_id.in_(quiz_ids),
+                            QuizLike.user_id == current_user_id,
+                        )
+                    )
+                ).all()
+                liked_ids = {row[0] for row in liked_rows}
+    return [
+        _to_quiz_response(
+            q,
+            likes_count=likes_map.get(q.id, 0),
+            is_liked=(q.id in liked_ids),
+        )
+        for q in quizzes
+    ]
 
 
 @router.post("/{quiz_id}/like")

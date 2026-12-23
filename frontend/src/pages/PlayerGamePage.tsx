@@ -30,7 +30,7 @@ const OPTION_STYLES = [
     label: "Xanh dương",
   },
   {
-    bg: "bg-amber-500 active:bg-amber-600 hover:bg-amber-400 text-slate-950 shadow-amber-900/40",
+    bg: "bg-amber-500 active:bg-amber-600 hover:bg-amber-400 text-white shadow-amber-900/40",
     border: "border-amber-300/40",
     icon: Circle,
     label: "Vàng",
@@ -237,6 +237,7 @@ export const PlayerGamePage: React.FC = () => {
                     key={opt.id}
                     disabled={isDisabled}
                     onClick={handleOptionClick}
+                    style={{ color: "#ffffff" }}
                     className={`relative rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 min-h-[68px] flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-2 text-left sm:text-center transition-all shadow-lg active:scale-95 cursor-pointer border ${
                       style.bg
                     } ${style.border} ${
