@@ -59,7 +59,7 @@ async def send_game_report_email(
     subject = f"[QuizArena] Báo cáo kết quả trận đấu: {quiz_title}"
     body = (
         f"Xin chào {nickname},\n\n"
-        f"Trận đấu \"{quiz_title}\" đã kết thúc! Dưới đây là kết quả của bạn:\n"
+        f'Trận đấu "{quiz_title}" đã kết thúc! Dưới đây là kết quả của bạn:\n'
         f"- Hạng: #{final_rank} / {total_players}\n"
         f"- Tổng điểm: {final_score}\n\n"
         f"Xem báo cáo chi tiết tại: https://requiz.io.vn/games/{game_id}/report\n\n"
