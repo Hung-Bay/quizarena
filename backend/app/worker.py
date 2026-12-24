@@ -484,7 +484,11 @@ async def generate_game_report_task(
                         for p in players:
                             if p.user_id and p.user_id in user_map:
                                 u = user_map[p.user_id]
-                                if u.email_report_enabled and u.email and u.email not in sent_emails:
+                                if (
+                                    u.email_report_enabled
+                                    and u.email
+                                    and u.email not in sent_emails
+                                ):
                                     sent_emails.add(u.email)
                                     await send_game_report_email(
                                         u.email,
