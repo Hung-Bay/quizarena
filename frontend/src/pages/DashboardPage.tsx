@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock, Settings } from 'lucide-react';
+import { PlusCircle, Library, Shield, User, Sparkles, Gamepad2, Lock, Settings } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -128,7 +128,7 @@ export const DashboardPage: React.FC = () => {
 
           <Link to="/quizzes" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:scale-105 transition-transform">
-              <Play className="w-6 h-6" />
+              <Library className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-bold text-white mb-2">Quản Lý Quiz</h2>
             <p className="text-slate-400 text-sm mb-4">
