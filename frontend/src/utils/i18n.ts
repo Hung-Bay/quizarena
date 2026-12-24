@@ -26,6 +26,19 @@ const VI_TO_EN: Record<string, string> = {
   'Bạn đang là vai trò': 'Your current role',
   'câu hỏi': 'questions',
   'Câu hỏi': 'Questions',
+  'Nhận xét AI': 'AI Feedback',
+  'Báo cáo': 'Report',
+  'Mã PIN:': 'PIN:',
+  'Người tham gia:': 'Participants:',
+  'Dùng tên tài khoản:': 'Use account name:',
+  'Trận Đã Tham Gia (': 'Played Games (',
+  'Trận Đã Tổ Chức (Host) (': 'Hosted Games (',
+  'NỘI DUNG CÂU HỎI': 'QUESTION CONTENT',
+  '2000 điểm (Nhân đôi)': '2000 pts (Double)',
+  '1000 điểm': '1000 pts',
+  '500 điểm': '500 pts',
+  'câu vào Quiz': 'questions to Quiz',
+  'Thêm': 'Add',
   'CÂU HỎI': 'QUESTIONS',
   'Nhập tiêu đề Quiz...': 'Enter Quiz title...',
   'Mô tả chi tiết': 'Detailed Description',
@@ -319,6 +332,9 @@ function translateString(raw: string): string | null {
 
   const qHeader = trimmed.match(/^(?:CÂU HỎI|Câu hỏi) \((\d+)\)$/);
   if (qHeader) return raw.replace(trimmed, `QUESTIONS (${qHeader[1]})`);
+
+  const qNum = trimmed.match(/^Câu (\d+)$/);
+  if (qNum) return raw.replace(trimmed, `Question ${qNum[1]}`);
 
   const qContent = trimmed.match(/^(?:NỘI DUNG CÂU HỎI|Nội dung câu hỏi) (\d+)$/);
   if (qContent) return raw.replace(trimmed, `QUESTION ${qContent[1]} CONTENT`);
