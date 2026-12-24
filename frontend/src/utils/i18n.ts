@@ -19,6 +19,44 @@ const VI_TO_EN: Record<string, string> = {
   'Đăng xuất': 'Log out',
   'Đăng nhập': 'Log in',
   'Đăng nhập Host': 'Host Login',
+  'Lịch Sử & Báo Cáo AI': 'History & AI Reports',
+  'Xem nhận xét tự động theo chủ đề, phát hiện lỗ hổng kiến thức và câu hỏi bẫy.':
+    'View automatic feedback by topic, detect knowledge gaps and tricky questions.',
+  'Xem lịch sử trận đấu →': 'View match history →',
+  'Bạn đang là vai trò': 'Your current role',
+  'câu hỏi': 'questions',
+  'Câu hỏi': 'Questions',
+  'CÂU HỎI': 'QUESTIONS',
+  'Nhập tiêu đề Quiz...': 'Enter Quiz title...',
+  'Mô tả chi tiết': 'Detailed Description',
+  'MÔ TẢ CHI TIẾT': 'DETAILED DESCRIPTION',
+  'Mô tả nội dung, mục tiêu của bộ quiz...': 'Describe the content and goals of this quiz...',
+  'Chế độ hiển thị': 'Visibility',
+  'CHẾ ĐỘ HIỂN THỊ': 'VISIBILITY',
+  'Riêng tư (Private)': 'Private',
+  'Không công khai (Unlisted)': 'Unlisted',
+  'Công khai (Public)': 'Public',
+  'Chưa có câu hỏi nào. Bấm nút (+) để thêm câu hỏi mới.':
+    'No questions yet. Click (+) to add a new question.',
+  'Hãy thêm câu hỏi mới hoặc chọn một câu hỏi từ danh sách bên trái để chỉnh sửa.':
+    'Add a new question or select one from the left list to edit.',
+  'Loại câu hỏi': 'Question Type',
+  'LOẠI CÂU HỎI': 'QUESTION TYPE',
+  '1 Đáp án đúng (Single)': 'Single Choice',
+  'Nhiều đáp án đúng (Multiple)': 'Multiple Choice',
+  'Đúng / Sai (True/False)': 'True / False',
+  'Thời gian (giây)': 'Time Limit (s)',
+  'THỜI GIAN (GIÂY)': 'TIME LIMIT (S)',
+  'Chủ đề câu hỏi': 'Question Topic',
+  'CHỦ ĐỀ CÂU HỎI': 'QUESTION TOPIC',
+  'Chủ đề kiến thức': 'Knowledge Topic',
+  'CHỦ ĐỀ KIẾN THỨC': 'KNOWLEDGE TOPIC',
+  'Điểm thưởng': 'Points',
+  'ĐIỂM THƯỞNG': 'POINTS',
+  'Giải thích đáp án (Hiển thị sau khi kết thúc câu hỏi)':
+    'Answer Explanation (Shown after question ends)',
+  'GIẢI THÍCH ĐÁP ÁN (HIỂN THỊ SAU KHI KẾT THÚC CÂU HỎI)':
+    'ANSWER EXPLANATION (SHOWN AFTER QUESTION ENDS)',
   'Đăng ký': 'Register',
   'Hủy': 'Cancel',
   'Xác nhận': 'Confirm',
@@ -242,6 +280,21 @@ function translateString(raw: string): string | null {
 
   const optLabel = trimmed.match(/^Đáp án ([A-Z])$/);
   if (optLabel) return raw.replace(trimmed, `Option ${optLabel[1]}`);
+
+  const qHeader = trimmed.match(/^(?:CÂU HỎI|Câu hỏi) \((\d+)\)$/);
+  if (qHeader) return raw.replace(trimmed, `QUESTIONS (${qHeader[1]})`);
+
+  const qContent = trimmed.match(/^(?:NỘI DUNG CÂU HỎI|Nội dung câu hỏi) (\d+)$/);
+  if (qContent) return raw.replace(trimmed, `QUESTION ${qContent[1]} CONTENT`);
+
+  const charCount = trimmed.match(/^(\d+) ký tự$/);
+  if (charCount) return raw.replace(trimmed, `${charCount[1]} chars`);
+
+  const secCount = trimmed.match(/^(\d+) giây$/);
+  if (secCount) return raw.replace(trimmed, `${secCount[1]} seconds`);
+
+  const ptsCount = trimmed.match(/^(\d+) điểm$/);
+  if (ptsCount) return raw.replace(trimmed, `${ptsCount[1]} pts`);
 
   const welcome = trimmed.match(/^Chào mừng trở lại, (.+)! 👋$/);
   if (welcome) return raw.replace(trimmed, `Welcome back, ${welcome[1]}! 👋`);
