@@ -46,7 +46,10 @@ export function getSavedLanguage(): AppLanguage {
   return saved === 'en' ? 'en' : 'vi';
 }
 
+import { applyAutoTranslate } from './i18n';
+
 export function applyLanguage(lang: AppLanguage): void {
   document.documentElement.lang = lang;
   localStorage.setItem(LANG_STORAGE_KEY, lang);
+  applyAutoTranslate(lang);
 }
