@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
+import { applyFont, applyLanguage, getSavedFont, getSavedLanguage } from './utils/preferences';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { JoinPage } from './pages/JoinPage';
@@ -33,6 +34,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     const savedTheme = localStorage.getItem('quizarena_theme');
     document.documentElement.classList.toggle('light', savedTheme === 'light');
+    applyFont(getSavedFont());
+    applyLanguage(getSavedLanguage());
   }, []);
 
   return (

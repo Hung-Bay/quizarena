@@ -1,15 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, LogOut, Mail, Moon, Sun, Settings, Check, AlertCircle } from 'lucide-react';
+import { ArrowLeft, LogOut, Mail, Moon, Sun, Settings, Check, AlertCircle, Type, Globe } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/apiClient';
 import { ConfirmModal } from '../components/ConfirmModal';
+import {
+  FONT_OPTIONS,
+  applyFont,
+  applyLanguage,
+  getSavedFont,
+  getSavedLanguage,
+  type AppFont,
+  type AppLanguage,
+} from '../utils/preferences';
 
 export const SettingsPage: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [isLight, setIsLight] = useState(() => localStorage.getItem('quizarena_theme') === 'light');
+  const [selectedFont, setSelectedFont] = useState<AppFont>(() => getSavedFont());
+  const [selectedLang, setSelectedLang] = useState<AppLanguage>(() => getSavedLanguage());
   const [emailReport, setEmailReport] = useState<boolean>(
     Boolean((user as { email_report_enabled?: boolean } | null)?.email_report_enabled),
   );
@@ -152,6 +163,92 @@ export const SettingsPage: React.FC = () => {
                 }`}
               />
             </button>
+          </div>
+
+          {/* Phông chữ */}
+          <div className="pt-4 border-t border-slate-800 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center">
+                <Type className="w-5 h-5 text-indigo-400" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">Phông chữ</p>
+                <p className="text-xs text-slate-400">Chọn phông chữ hiển thị cho toàn bộ trang web</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {FONT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setSelectedFont(opt.value);
+                    applyFont(opt.value);
+                  }}
+                  style={{ fontFamily: opt.cssFamily }}
+                  className={`px-3.5 py-2.5 rounded-xl border text-left text-sm transition flex items-center justify-between gap-2 ${
+                    selectedFont === opt.value
+                      ? 'bg-indigo-500/15 border-indigo-500 text-indigo-300 font-semibold'
+                      : 'bg-slate-800/50 border-slate-700 text-slate-300 hover:border-slate-600'
+                  }`}
+                >
+                  <span>
+                    {opt.label}
+                    {opt.note && (
+                      <span className="ml-1.5 text-[11px] font-normal text-slate-400">
+                        {opt.note}
+                      </span>
+                    )}
+                  </span>
+                  {selectedFont === opt.value && <Check className="w-4 h-4 shrink-0" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Ngôn ngữ (Language) */}
+          <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center">
+                <Globe className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">Ngôn ngữ (Language)</p>
+                <p className="text-xs text-slate-400">
+                  {selectedLang === 'vi' ? 'Hiện tại: Tiếng Việt (Mặc định)' : 'Current: English'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLang('vi');
+                  applyLanguage('vi');
+                }}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
+                  selectedLang === 'vi'
+                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
+                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                Tiếng Việt (Mặc định)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedLang('en');
+                  applyLanguage('en');
+                }}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${
+                  selectedLang === 'en'
+                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
+                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                English
+              </button>
+            </div>
           </div>
         </section>
 

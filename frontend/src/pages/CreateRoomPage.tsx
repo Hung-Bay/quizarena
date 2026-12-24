@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ArrowLeft, FileQuestion, Globe, Loader2, Lock, PlusCircle, X } from 'lucide-react';
+import { ArrowLeft, FileQuestion, Globe, Loader2, Lock, PlusCircle, Search, X } from 'lucide-react';
 import { apiRequest } from '../services/apiClient';
 import type { components } from '../types/api';
 
@@ -15,6 +15,10 @@ export const CreateRoomPage: React.FC = () => {
   const [roomName, setRoomName] = useState('');
   const [roomPassword, setRoomPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_liked'>('newest');
+  const pageSize = typeof window !== 'undefined' && window.innerWidth < 768 ? 6 : 12;
+  const [visibleCount, setVisibleCount] = useState(pageSize);
 
   const { data: quizzes = [], isLoading } = useQuery<QuizItem[]>({
     queryKey: ['quizzes'],
@@ -118,44 +122,120 @@ export const CreateRoomPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {publishedQuizzes.map((quiz) => (
-              <div
-                key={quiz.id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <h2 className="text-base font-bold text-white line-clamp-1">{quiz.title}</h2>
-                  <p className="text-xs text-slate-400 line-clamp-3 mt-1.5 min-h-[48px]">
-                    {quiz.description || 'Chưa có mô tả chi tiết cho bộ câu hỏi này.'}
-                  </p>
-                  <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-lg">
-                    <FileQuestion className="w-3.5 h-3.5" />
-                    <span>{quiz.question_count ?? 0} câu hỏi</span>
+          (() => {
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = publishedQuizzes
+              .filter(
+                (item) =>
+                  !q ||
+                  item.title.toLowerCase().includes(q) ||
+                  (item.description || '').toLowerCase().includes(q),
+              )
+              .slice()
+              .sort((a, b) => {
+                if (sortBy === 'most_liked') {
+                  const la = (a as QuizItem & { likes_count?: number }).likes_count ?? 0;
+                  const lb = (b as QuizItem & { likes_count?: number }).likes_count ?? 0;
+                  return lb - la;
+                }
+                const ta = new Date(a.created_at || 0).getTime();
+                const tb = new Date(b.created_at || 0).getTime();
+                return sortBy === 'oldest' ? ta - tb : tb - ta;
+              });
+            const visible = filtered.slice(0, visibleCount);
+            const hasMore = filtered.length > visibleCount;
+
+            return (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setVisibleCount(pageSize);
+                      }}
+                      placeholder="Tìm kiếm bộ quiz để tạo phòng..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    />
                   </div>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value as 'newest' | 'oldest' | 'most_liked');
+                      setVisibleCount(pageSize);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="newest">Mới nhất</option>
+                    <option value="oldest">Cũ nhất</option>
+                    <option value="most_liked">Nhiều tim nhất</option>
+                  </select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => openCreateModal(quiz, 'online')}
-                    className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Globe className="w-3.5 h-3.5" />
-                    <span>Mở Online</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openCreateModal(quiz, 'private')}
-                    className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Mở Private</span>
-                  </button>
-                </div>
+                {filtered.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400 text-sm">
+                    Không tìm thấy bộ quiz nào phù hợp với từ khóa &ldquo;{searchQuery}&rdquo;.
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {visible.map((quiz) => (
+                        <div
+                          key={quiz.id}
+                          className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                        >
+                          <div>
+                            <h2 className="text-base font-bold text-white line-clamp-1">{quiz.title}</h2>
+                            <p className="text-xs text-slate-400 line-clamp-3 mt-1.5 min-h-[48px]">
+                              {quiz.description || 'Chưa có mô tả chi tiết cho bộ câu hỏi này.'}
+                            </p>
+                            <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-lg">
+                              <FileQuestion className="w-3.5 h-3.5" />
+                              <span>{quiz.question_count ?? 0} câu hỏi</span>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-800">
+                            <button
+                              type="button"
+                              onClick={() => openCreateModal(quiz, 'online')}
+                              className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Globe className="w-3.5 h-3.5" />
+                              <span>Mở Online</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCreateModal(quiz, 'private')}
+                              className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Lock className="w-3.5 h-3.5 text-amber-400" />
+                              <span>Mở Private</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {hasMore && (
+                      <div className="flex justify-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleCount((prev) => prev + pageSize)}
+                          className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-700 transition-colors"
+                        >
+                          Xem thêm ({filtered.length - visibleCount} bộ quiz còn lại)
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
-            ))}
-          </div>
+            );
+          })()
         )}
       </main>
 

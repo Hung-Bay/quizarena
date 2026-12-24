@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { PlusCircle, Play, Shield, User, Sparkles, Gamepad2, Lock, Settings } from 'lucide-react';
+import { PlusCircle, Library, Shield, User, Sparkles, Gamepad2, Lock, Settings } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
@@ -19,10 +19,13 @@ export const DashboardPage: React.FC = () => {
       <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-600/30">
-              Q
-            </div>
-            <span className="font-extrabold text-lg text-white tracking-tight">QuizArena</span>
+            <img src="/vite.png" alt="QuizArena" className="w-11 h-11 rounded-xl shadow-lg shadow-indigo-600/30" />
+            <span
+              className="font-bold text-3xl text-white tracking-wide leading-none"
+              style={{ fontFamily: "'Chiller', cursive" }}
+            >
+              QuizArena
+            </span>
           </Link>
 
           <div className="flex items-center gap-3 sm:gap-4">
@@ -125,7 +128,7 @@ export const DashboardPage: React.FC = () => {
 
           <Link to="/quizzes" className="block bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/50 transition-all group">
             <div className="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:scale-105 transition-transform">
-              <Play className="w-6 h-6" />
+              <Library className="w-6 h-6" />
             </div>
             <h2 className="text-lg font-bold text-white mb-2">Quản Lý Quiz</h2>
             <p className="text-slate-400 text-sm mb-4">

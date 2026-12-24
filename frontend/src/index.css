@@ -5,6 +5,7 @@
 @layer base {
   body {
     @apply bg-slate-950 text-slate-100 min-h-screen;
+    font-family: var(--app-font, 'Quicksand', sans-serif);
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }

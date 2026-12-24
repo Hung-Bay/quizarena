@@ -1,0 +1,451 @@
+import type { AppLanguage } from './preferences';
+
+/**
+ * Từ điển dịch giao diện Tiếng Việt -> Tiếng Anh.
+ * Chỉ dịch các chuỗi UI cố định; không đụng vào nội dung câu hỏi/đáp án trong bộ quiz.
+ */
+const VI_TO_EN: Record<string, string> = {
+  // Chung / Header / Navigation
+  'Đang tải...': 'Loading...',
+  'Về trang chủ': 'Back to Home',
+  'Về Trang Chủ': 'Back to Home',
+  'Quay lại': 'Back',
+  'Quay lại Trang chủ': 'Back to Home',
+  'Quay lại phòng đấu': 'Back to Lobby',
+  'Về Dashboard': 'Back to Dashboard',
+  'Trang chủ': 'Home',
+  'Trang Chủ': 'Home',
+  'Cài đặt': 'Settings',
+  'Đăng xuất': 'Log out',
+  'Đăng nhập': 'Log in',
+  'Đăng nhập Host': 'Host Login',
+  'Lịch Sử & Báo Cáo AI': 'History & AI Reports',
+  'Xem nhận xét tự động theo chủ đề, phát hiện lỗ hổng kiến thức và câu hỏi bẫy.':
+    'View automatic feedback by topic, detect knowledge gaps and tricky questions.',
+  'Xem lịch sử trận đấu →': 'View match history →',
+  'Bạn đang là vai trò': 'Your current role',
+  'câu hỏi': 'questions',
+  'Câu hỏi': 'Questions',
+  'Nhận xét AI': 'AI Feedback',
+  'Báo cáo': 'Report',
+  'Mã PIN:': 'PIN:',
+  'Người tham gia:': 'Participants:',
+  'Dùng tên tài khoản:': 'Use account name:',
+  'Trận Đã Tham Gia (': 'Played Games (',
+  'Trận Đã Tổ Chức (Host) (': 'Hosted Games (',
+  'NỘI DUNG CÂU HỎI': 'QUESTION CONTENT',
+  '2000 điểm (Nhân đôi)': '2000 pts (Double)',
+  '1000 điểm': '1000 pts',
+  '500 điểm': '500 pts',
+  'câu vào Quiz': 'questions to Quiz',
+  'Thêm': 'Add',
+  'CÂU HỎI': 'QUESTIONS',
+  'Nhập tiêu đề Quiz...': 'Enter Quiz title...',
+  'Mô tả chi tiết': 'Detailed Description',
+  'MÔ TẢ CHI TIẾT': 'DETAILED DESCRIPTION',
+  'Mô tả nội dung, mục tiêu của bộ quiz...': 'Describe the content and goals of this quiz...',
+  'Chế độ hiển thị': 'Visibility',
+  'CHẾ ĐỘ HIỂN THỊ': 'VISIBILITY',
+  'Riêng tư (Private)': 'Private',
+  'Không công khai (Unlisted)': 'Unlisted',
+  'Công khai (Public)': 'Public',
+  'Chưa có câu hỏi nào. Bấm nút (+) để thêm câu hỏi mới.':
+    'No questions yet. Click (+) to add a new question.',
+  'Hãy thêm câu hỏi mới hoặc chọn một câu hỏi từ danh sách bên trái để chỉnh sửa.':
+    'Add a new question or select one from the left list to edit.',
+  'Loại câu hỏi': 'Question Type',
+  'LOẠI CÂU HỎI': 'QUESTION TYPE',
+  '1 Đáp án đúng (Single)': 'Single Choice',
+  'Nhiều đáp án đúng (Multiple)': 'Multiple Choice',
+  'Đúng / Sai (True/False)': 'True / False',
+  'Thời gian (giây)': 'Time Limit (s)',
+  'THỜI GIAN (GIÂY)': 'TIME LIMIT (S)',
+  'Chủ đề câu hỏi': 'Question Topic',
+  'CHỦ ĐỀ CÂU HỎI': 'QUESTION TOPIC',
+  'Chủ đề kiến thức': 'Knowledge Topic',
+  'CHỦ ĐỀ KIẾN THỨC': 'KNOWLEDGE TOPIC',
+  'Điểm thưởng': 'Points',
+  'ĐIỂM THƯỞNG': 'POINTS',
+  'Giải thích đáp án (Hiển thị sau khi kết thúc câu hỏi)':
+    'Answer Explanation (Shown after question ends)',
+  'GIẢI THÍCH ĐÁP ÁN (HIỂN THỊ SAU KHI KẾT THÚC CÂU HỎI)':
+    'ANSWER EXPLANATION (SHOWN AFTER QUESTION ENDS)',
+  'Đăng ký': 'Register',
+  'Hủy': 'Cancel',
+  'Xác nhận': 'Confirm',
+  'Đóng': 'Close',
+  'Lưu': 'Save',
+  'Xóa': 'Delete',
+  'Sửa': 'Edit',
+  'Xem / Sửa': 'View / Edit',
+  'Xem thêm': 'Load more',
+  'Làm mới': 'Refresh',
+  'Đang xử lý...': 'Processing...',
+  'Đang kết nối...': 'Connecting...',
+  'Vào': 'Join',
+  'Vào phòng': 'Join Room',
+  'Vào phòng đấu': 'Join Game',
+  'Tiếp tục': 'Resume',
+  'Tạm dừng': 'Pause',
+  'Cần quyền Host': 'Host role required',
+
+  // Landing Page
+  'Đấu trường Trí tuệ Thời gian thực': 'Real-time Knowledge Arena',
+  'Tham gia bằng Mã PIN': 'Join with PIN',
+  'Dành cho người chơi. Nhập mã PIN 6 số để vào phòng thi đấu ngay.':
+    'For players. Enter a 6-digit PIN to join a game room immediately.',
+  'Vào Dashboard': 'Go to Dashboard',
+  'Quản lý và Tổ chức': 'Manage & Host',
+
+  // Dashboard
+  'Quản lý bộ đề trắc nghiệm, tạo phòng thi đấu và xem báo cáo thống kê AI.':
+    'Manage quizzes, host live game rooms, and view AI analytics reports.',
+  'Tham Gia Trận Đấu': 'Join a Match',
+  'Xem danh sách phòng online, tìm trận ngẫu nhiên, tạo phòng hoặc nhập mã PIN.':
+    'Browse online lobbies, find a random match, create a room, or enter a PIN.',
+  'Vào sảnh phòng đấu →': 'Enter lobby →',
+  'Soạn Quiz Mới': 'Create New Quiz',
+  'Tạo câu hỏi thủ công hoặc sử dụng AI để sinh câu hỏi từ chủ đề hoặc tài liệu.':
+    'Create questions manually or use AI to generate them from topics or documents.',
+  'Bắt đầu soạn câu hỏi →': 'Start creating questions →',
+  'Đã khóa (Chưa có quyền Host)': 'Locked (No Host permission)',
+  'Quản Lý Quiz': 'Manage Quizzes',
+  'Xem, tìm kiếm, chỉnh sửa và xóa các bộ đề trắc nghiệm của bạn.':
+    'View, search, edit, and delete your quiz decks.',
+  'Chọn Quiz để Host →': 'Select Quiz to Host →',
+  'Lịch Sử Trận Đấu': 'Match History',
+  'Xem lại bảng xếp hạng, kết quả các trận đã đấu và báo cáo phân tích AI.':
+    'Review leaderboards, past match results, and AI analysis reports.',
+  'Xem lịch sử →': 'View history →',
+  'ADMIN PANEL': 'ADMIN PANEL',
+
+  // Settings Page
+  'Giao diện': 'Appearance',
+  'Chế độ Sáng / Tối': 'Light / Dark Mode',
+  'Hiện tại: Chế độ Sáng (Light Mode)': 'Current: Light Mode',
+  'Hiện tại: Chế độ Tối (Dark Mode)': 'Current: Dark Mode',
+  'Chuyển sang Dark Mode': 'Switch to Dark Mode',
+  'Chuyển sang Light Mode': 'Switch to Light Mode',
+  'Phông chữ': 'Font Family',
+  'Chọn phông chữ hiển thị cho toàn bộ trang web': 'Choose the display font for the entire website',
+  'Quicksand (Mặc định)': 'Quicksand (Default)',
+  'Ngôn ngữ (Language)': 'Language (Ngôn ngữ)',
+  'Hiện tại: Tiếng Việt (Mặc định)': 'Current: Tiếng Việt (Default)',
+  'Thông báo': 'Notifications',
+  'Gửi báo cáo về email sau mỗi trận đấu': 'Email report after every match',
+  'Tài khoản': 'Account',
+  'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản QuizArena?':
+    'Are you sure you want to log out of QuizArena?',
+  'Đã bật gửi báo cáo kết quả về email sau mỗi trận đấu.':
+    'Email game reports enabled.',
+  'Đã tắt gửi báo cáo kết quả về email.': 'Email game reports disabled.',
+  'Không thể lưu cài đặt. Vui lòng thử lại.': 'Could not save settings. Please try again.',
+
+  // Quizzes List
+  'Thư Viện Quiz': 'Quiz Library',
+  'Quản lý & Soạn thảo': 'Manage & Edit',
+  'Sinh bằng AI': 'Generate with AI',
+  'Soạn Mới': 'New Quiz',
+  'Kho Quiz Public': 'Public Quizzes',
+  'Mới nhất': 'Newest',
+  'Cũ nhất': 'Oldest',
+  'Nhiều tim nhất': 'Most liked',
+  'Tìm kiếm bộ quiz của bạn...': 'Search your quizzes...',
+  'Đã Xuất Bản': 'Published',
+  'Bản Nháp': 'Draft',
+  'Xóa bộ quiz': 'Delete Quiz',
+  'Tạo thủ công': 'Create Manually',
+  'Chưa có mô tả chi tiết cho bộ câu hỏi này.': 'No detailed description for this quiz yet.',
+
+  // Create Room & Lobby
+  'Phòng Đấu Trực Tuyến': 'Online Game Lobbies',
+  'Nhập mã PIN': 'Enter PIN',
+  'Tạo phòng': 'Create Room',
+  'Tạo phòng ngay': 'Create Room Now',
+  'Tìm kiếm tên phòng đấu...': 'Search room name...',
+  'Tìm trận random': 'Random Match',
+  'Đang tải danh sách phòng đấu...': 'Loading game lobbies...',
+  'Chưa có phòng online nào đang chờ': 'No online rooms waiting right now',
+  'Hãy tạo phòng mới hoặc nhập mã PIN để tham gia phòng riêng tư.':
+    'Create a new room or enter a PIN to join a private room.',
+  'Chọn Quiz Để Tạo Phòng': 'Select Quiz to Create Room',
+  'Đang tải bộ quiz của bạn...': 'Loading your quizzes...',
+  'Chưa có bộ quiz nào đã xuất bản': 'No published quizzes yet',
+  'Bạn cần có ít nhất 1 bộ quiz đã xuất bản (và có câu hỏi) để mở phòng đấu.':
+    'You need at least 1 published quiz with questions to open a room.',
+  'Tìm kiếm bộ quiz để tạo phòng...': 'Search quizzes to create a room...',
+  'Mở Online': 'Open Online',
+  'Mở Private': 'Open Private',
+  'Tạo phòng Online': 'Create Online Room',
+  'Tạo phòng Private': 'Create Private Room',
+  'Tên phòng': 'Room Name',
+  'Nhập tên phòng đấu...': 'Enter room name...',
+  'Mật khẩu phòng': 'Room Password',
+  'Nhập mật khẩu cho phòng private...': 'Enter password for private room...',
+  'Dùng tên tài khoản': 'Use account name',
+  'Nhập tên khác': 'Enter custom name',
+  'Tự đặt biệt danh': 'Custom nickname',
+  'Biệt danh (2–20 ký tự)': 'Nickname (2–20 chars)',
+
+  // Join Page
+  'Vào Trận Đấu': 'Join Match',
+  'Nhập mã PIN hiển thị trên màn hình của Host để bắt đầu.':
+    'Enter the PIN shown on the Host screen to begin.',
+  'Mã PIN (6 số)': 'PIN Code (6 digits)',
+  'Biệt danh của bạn': 'Your Nickname',
+  'Tên hiển thị trong trận': 'Display name in match',
+  'Tham Gia Ngay': 'Join Now',
+  'Phòng cần mật khẩu': 'Password Required',
+  'Nhập mật khẩu phòng...': 'Enter room password...',
+
+  // Host & Player Game
+  'Đã Bị Loại': 'Kicked',
+  'Trở về màn hình tham gia': 'Back to Join Screen',
+  '✓ Đã ghi nhận câu trả lời! Đang chờ đối thủ nộp bài...':
+    '✓ Answer recorded! Waiting for other players...',
+  'Đang đợi người chơi quét mã...': 'Waiting for players to scan...',
+  'Kick người chơi': 'Kick Player',
+  'Kick': 'Kick',
+  'Câu Tiếp Theo': 'Next Question',
+  'Kết thúc': 'End Game',
+  'Bắt đầu': 'Start Game',
+  'Giải thích: ': 'Explanation: ',
+  'Đã tạm dừng tự động chuyển câu': 'Auto-advance paused',
+
+  // History & Report
+  // History Page
+  'Theo dõi tiến độ học tập và các trận đấu đã hoàn tất':
+    'Track your learning progress and completed matches',
+  'Quản lý Quiz': 'Manage Quizzes',
+  'Biệt danh:': 'Nickname:',
+  'Điểm:': 'Score:',
+  'Xem kết quả': 'View results',
+  'Nhận xét AI →': 'AI Feedback →',
+  'Trận đã tham gia': 'Played Games',
+  'Trận đã làm Host': 'Hosted Games',
+  'Báo Cáo Trận Đấu': 'Game Report',
+  'Kết Quả Của Bạn': 'Your Result',
+  'Báo Cáo Toàn Trận': 'Full Match Report',
+  'Chi Tiết Phân Bố Trả Lời Từng Câu Hỏi': 'Answer Distribution by Question',
+  'HẠNG / 1': 'RANK / 1',
+  'TỔNG ĐIỂM': 'TOTAL SCORE',
+  'Số câu đúng': 'Correct Answers',
+  'Tỷ lệ chính xác': 'Accuracy',
+  'Đánh giá chung': 'Overall Rating',
+  'Vào phòng đấu khác': 'Join Another Room',
+  'HOÀN CHỈNH': 'COMPLETED',
+  'Xem kết quả trận đấu': 'View Match Results',
+  'Game': 'Game',
+  'Bảng Xếp Hạng': 'Leaderboard',
+  'Đáp án đúng': 'Correct Answer',
+
+  // AI Generate Modal
+  // Public Quizzes Modal
+  'Các bộ Quiz công khai từ người dùng khác. Bấm + để thêm về thư viện của bạn.':
+    'Public quizzes shared by other users. Click + to add to your library.',
+  'Tìm theo tên hoặc mô tả bộ quiz...': 'Search by quiz title or description...',
+
+  // AI Generate Modal
+  'Điền chủ đề muốn tạo quiz từ AI (VD: Tôi muốn bộ quiz có chủ đề liên quan đến lịch sử triều đại thời Lê Sơ)':
+    'Enter a topic to generate a quiz with AI (e.g., World geography and capitals)',
+  'SỐ LƯỢNG CÂU:': 'QUESTIONS:',
+  'Số lượng câu:': 'Questions:',
+  'ĐỘ KHÓ': 'DIFFICULTY',
+  'Độ khó': 'Difficulty',
+  'Trung bình (Hiểu & Vận dụng)': 'Medium (Understand & Apply)',
+  'Dễ (Nhớ & Hiểu)': 'Easy (Recall & Understand)',
+  'Khó (Phân tích & Vận dụng)': 'Hard (Analyze & Apply)',
+  'NGÔN NGỮ': 'LANGUAGE',
+  'Ngôn ngữ': 'Language',
+  'Hủy bỏ': 'Cancel',
+
+  // Quiz Editor split JSX nodes
+  'CÂU HỎI (': 'QUESTIONS (',
+  'Câu hỏi (': 'Questions (',
+
+  // Settings split/dynamic
+  'Hiện tại:': 'Current:',
+  'Chế độ Sáng (Light Mode)': 'Light Mode',
+  'Chế độ Tối (Dark Mode)': 'Dark Mode',
+
+  'Sinh Câu Hỏi Bằng AI': 'Generate Questions with AI',
+  'Tải lên tài liệu giáo trình, slide bài giảng để AI tự động trích xuất câu hỏi.':
+    'Upload textbooks or lecture slides to automatically extract questions with AI.',
+  'Chọn tất cả': 'Select all',
+  'Bỏ chọn': 'Deselect all',
+  'Bắt đầu sinh câu hỏi': 'Start Generating',
+  'Đang sinh câu hỏi...': 'Generating questions...',
+  '← Sinh lại từ tệp khác': '← Regenerate from another file',
+
+  // Quiz Editor
+  'Lưu nháp': 'Save Draft',
+  'Xuất Bản': 'Publish',
+  'Thêm từ AI': 'Add from AI',
+  'Các phương án lựa chọn (Tích chọn đáp án đúng)': 'Answer options (Check the correct answer)',
+  'Không công khai (Chỉ ai có link)': 'Unlisted (Anyone with link)',
+  'Công khai (Mọi người có thể tìm thấy)': 'Public (Visible to everyone)',
+  'Riêng tư': 'Private',
+
+  // Auth
+  'Quên mật khẩu?': 'Forgot password?',
+  'Chưa có tài khoản?': "Don't have an account?",
+  'Đã có tài khoản?': 'Already have an account?',
+  'Đăng ký ngay': 'Sign up now',
+  'Đăng nhập ngay': 'Sign in now',
+};
+
+const originalTextMap = new WeakMap<Text, string>();
+const originalAttrMap = new WeakMap<Element, Record<string, string>>();
+const ATTRS = ['placeholder', 'title', 'aria-label'] as const;
+
+let currentLang: AppLanguage = 'vi';
+let observer: MutationObserver | null = null;
+let rafId: number | null = null;
+
+function translateString(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (VI_TO_EN[trimmed]) {
+    return raw.replace(trimmed, VI_TO_EN[trimmed]);
+  }
+  // Xử lý một số mẫu động phổ biến
+  const autoNext = trimmed.match(/^Tự động chuyển câu tiếp theo sau (\d+)s$/);
+  if (autoNext) return raw.replace(trimmed, `Auto-advancing to next question in ${autoNext[1]}s`);
+
+  const qCount = trimmed.match(/^(\d+) câu hỏi$/);
+  if (qCount) return raw.replace(trimmed, `${qCount[1]} questions`);
+
+  const pCount = trimmed.match(/^(\d+) người chơi$/);
+  if (pCount) return raw.replace(trimmed, `${pCount[1]} players`);
+
+  const moreQuizzes = trimmed.match(/^Xem thêm \((\d+) bộ quiz còn lại\)$/);
+  if (moreQuizzes) return raw.replace(trimmed, `Load more (${moreQuizzes[1]} quizzes remaining)`);
+
+  const addAi = trimmed.match(/^Thêm (\d+) câu vào Quiz$/);
+  if (addAi) return raw.replace(trimmed, `Add ${addAi[1]} questions to Quiz`);
+
+  const voteCount = trimmed.match(/^(\d+) lượt$/);
+  if (voteCount) return raw.replace(trimmed, `${voteCount[1]} votes`);
+
+  const optLabel = trimmed.match(/^Đáp án ([A-Z])$/);
+  if (optLabel) return raw.replace(trimmed, `Option ${optLabel[1]}`);
+
+  const qHeader = trimmed.match(/^(?:CÂU HỎI|Câu hỏi) \((\d+)\)$/);
+  if (qHeader) return raw.replace(trimmed, `QUESTIONS (${qHeader[1]})`);
+
+  const qNum = trimmed.match(/^Câu (\d+)$/);
+  if (qNum) return raw.replace(trimmed, `Question ${qNum[1]}`);
+
+  const qContent = trimmed.match(/^(?:NỘI DUNG CÂU HỎI|Nội dung câu hỏi) (\d+)$/);
+  if (qContent) return raw.replace(trimmed, `QUESTION ${qContent[1]} CONTENT`);
+
+  const charCount = trimmed.match(/^(\d+) ký tự$/);
+  if (charCount) return raw.replace(trimmed, `${charCount[1]} chars`);
+
+  const secCount = trimmed.match(/^(\d+) giây$/);
+  if (secCount) return raw.replace(trimmed, `${secCount[1]} seconds`);
+
+  const qShort = trimmed.match(/^(\d+) câu$/);
+  if (qShort) return raw.replace(trimmed, `${qShort[1]} Qs`);
+
+  const playedTab = trimmed.match(/^Trận Đã Tham Gia \((\d+)\)$/);
+  if (playedTab) return raw.replace(trimmed, `Played Games (${playedTab[1]})`);
+
+  const hostedTab = trimmed.match(/^Trận Đã Tổ Chức \(Host\) \((\d+)\)$/);
+  if (hostedTab) return raw.replace(trimmed, `Hosted Games (${hostedTab[1]})`);
+
+  const emailSummary = trimmed.match(
+    /^Nhận bản tóm tắt kết quả về (.+) khi trận đấu kết thúc\.$/,
+  );
+  if (emailSummary) {
+    return raw.replace(trimmed, `Receive a match summary at ${emailSummary[1]} when a game ends.`);
+  }
+
+  const ptsCount = trimmed.match(/^(\d+) điểm$/);
+  if (ptsCount) return raw.replace(trimmed, `${ptsCount[1]} pts`);
+
+  const welcome = trimmed.match(/^Chào mừng trở lại, (.+)! 👋$/);
+  if (welcome) return raw.replace(trimmed, `Welcome back, ${welcome[1]}! 👋`);
+
+  return null;
+}
+
+function processNode(root: Node): void {
+  if (root.nodeType === Node.TEXT_NODE) {
+    const node = root as Text;
+    const parent = node.parentElement;
+    if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') return;
+    if (parent.closest('[data-no-translate]')) return;
+
+    if (currentLang === 'en') {
+      const orig = originalTextMap.get(node) ?? node.nodeValue ?? '';
+      const translated = translateString(orig);
+      if (translated !== null && translated !== node.nodeValue) {
+        if (!originalTextMap.has(node)) originalTextMap.set(node, orig);
+        node.nodeValue = translated;
+      }
+    } else if (originalTextMap.has(node)) {
+      node.nodeValue = originalTextMap.get(node)!;
+      originalTextMap.delete(node);
+    }
+    return;
+  }
+
+  if (root.nodeType === Node.ELEMENT_NODE) {
+    const el = root as Element;
+    if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+    if (el.hasAttribute('data-no-translate')) return;
+
+    for (const attr of ATTRS) {
+      const val = el.getAttribute(attr);
+      if (!val) continue;
+      const saved = originalAttrMap.get(el) || {};
+      if (currentLang === 'en') {
+        const orig = saved[attr] ?? val;
+        const translated = translateString(orig);
+        if (translated !== null && translated !== val) {
+          saved[attr] = orig;
+          originalAttrMap.set(el, saved);
+          el.setAttribute(attr, translated);
+        }
+      } else if (saved[attr] !== undefined) {
+        el.setAttribute(attr, saved[attr]);
+        delete saved[attr];
+      }
+    }
+  }
+
+  const children = root.childNodes;
+  for (let i = 0; i < children.length; i++) {
+    processNode(children[i]);
+  }
+}
+
+function scheduleSweep(): void {
+  if (rafId !== null) return;
+  rafId = requestAnimationFrame(() => {
+    rafId = null;
+    if (document.body) {
+      processNode(document.body);
+    }
+  });
+}
+
+export function applyAutoTranslate(lang: AppLanguage): void {
+  currentLang = lang;
+  if (document.body) {
+    processNode(document.body);
+  }
+  if (!observer && typeof MutationObserver !== 'undefined' && document.body) {
+    observer = new MutationObserver(() => {
+      if (currentLang === 'en') {
+        scheduleSweep();
+      }
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  }
+}
