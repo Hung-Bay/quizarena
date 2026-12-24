@@ -14,7 +14,7 @@ export const LandingPage: React.FC = () => {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-4 sm:p-6">
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
         <div className="flex items-center gap-3">
-          <img src="/vite.svg" alt="QuizArena" className="w-12 h-12 rounded-xl shadow-lg shadow-indigo-600/30" />
+          <img src="/vite.png" alt="QuizArena" className="w-12 h-12 rounded-xl shadow-lg shadow-indigo-600/30" />
           <span
             className="font-bold text-3xl sm:text-4xl text-white tracking-wide leading-none"
             style={{ fontFamily: "'Chiller', cursive" }}
