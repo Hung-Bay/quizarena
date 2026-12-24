@@ -432,6 +432,12 @@ async def generate_game_report_task(
     ctx: dict[str, Any], session_id: str, is_retry: bool = False
 ) -> dict[str, Any]:
     """Task nền sinh Báo cáo phân tích AI sau trận đấu (FR-AIRPT-01..06)."""
+    from sqlalchemy import select
+
+    from app.models.game import GamePlayer, GameSession
+    from app.models.user import User
+    from app.services.email_service import send_game_report_email
+
     session_factory = ctx["session_factory"]
     redis: Redis = ctx["redis"]
     gateway = ctx["gateway"]
@@ -445,6 +451,74 @@ async def generate_game_report_task(
             session_id=gid_uuid,
             is_retry=is_retry,
         )
+
+        # Gửi email báo cáo cho người chơi / host đã bật email_report_enabled (bỏ qua khi retry)
+        if not is_retry:
+            try:
+                gs = (
+                    await session.execute(select(GameSession).where(GameSession.id == gid_uuid))
+                ).scalar_one_or_none()
+                if gs is not None:
+                    players = (
+                        (
+                            await session.execute(
+                                select(GamePlayer).where(GamePlayer.session_id == gid_uuid)
+                            )
+                        )
+                        .scalars()
+                        .all()
+                    )
+                    total_players = len(players)
+                    quiz_title = str(gs.quiz_snapshot.get("title", "Trận đấu QuizArena"))
+                    user_ids = {p.user_id for p in players if p.user_id is not None}
+                    if gs.host_id:
+                        user_ids.add(gs.host_id)
+                    if user_ids:
+                        users = (
+                            (await session.execute(select(User).where(User.id.in_(user_ids))))
+                            .scalars()
+                            .all()
+                        )
+                        user_map = {u.id: u for u in users}
+                        sent_emails: set[str] = set()
+                        for p in players:
+                            if p.user_id and p.user_id in user_map:
+                                u = user_map[p.user_id]
+                                if u.email_report_enabled and u.email and u.email not in sent_emails:
+                                    sent_emails.add(u.email)
+                                    await send_game_report_email(
+                                        u.email,
+                                        quiz_title=quiz_title,
+                                        nickname=p.nickname or u.display_name,
+                                        final_score=int(p.final_score or 0),
+                                        final_rank=int(p.final_rank or 0),
+                                        total_players=total_players,
+                                        game_id=session_id,
+                                    )
+                        host_user = user_map.get(gs.host_id)
+                        if (
+                            host_user
+                            and host_user.email_report_enabled
+                            and host_user.email
+                            and host_user.email not in sent_emails
+                        ):
+                            sent_emails.add(host_user.email)
+                            await send_game_report_email(
+                                host_user.email,
+                                quiz_title=quiz_title,
+                                nickname=host_user.display_name,
+                                final_score=0,
+                                final_rank=0,
+                                total_players=total_players,
+                                game_id=session_id,
+                            )
+                        log.info(
+                            "Đã gửi email báo cáo trận %s tới %d người dùng",
+                            session_id,
+                            len(sent_emails),
+                        )
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Không thể gửi email báo cáo cho game %s: %s", session_id, exc)
 
     return {
         "status": "succeeded",

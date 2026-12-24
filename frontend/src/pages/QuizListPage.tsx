@@ -189,9 +189,7 @@ export const QuizListPage: React.FC = () => {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <Link to="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-600/30">
-                Q
-              </div>
+              <img src="/vite.svg" alt="QuizArena" className="w-10 h-10 rounded-xl shadow-lg shadow-indigo-600/30" />
               <div>
                 <span className="font-extrabold text-lg text-white tracking-tight">Thư Viện Quiz</span>
                 <span className="hidden sm:inline-block ml-2 text-xs text-slate-400">

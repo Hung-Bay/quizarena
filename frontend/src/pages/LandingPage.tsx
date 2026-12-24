@@ -13,11 +13,14 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between p-4 sm:p-6">
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-600/30">
-            Q
-          </div>
-          <span className="font-extrabold text-lg text-white tracking-tight">QuizArena</span>
+        <div className="flex items-center gap-3">
+          <img src="/vite.svg" alt="QuizArena" className="w-12 h-12 rounded-xl shadow-lg shadow-indigo-600/30" />
+          <span
+            className="font-bold text-3xl sm:text-4xl text-white tracking-wide leading-none"
+            style={{ fontFamily: "'Chiller', cursive" }}
+          >
+            QuizArena
+          </span>
         </div>
         <Link
           to={isAuthenticated ? '/dashboard' : '/login'}
