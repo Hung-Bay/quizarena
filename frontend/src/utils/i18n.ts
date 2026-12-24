@@ -200,6 +200,14 @@ const VI_TO_EN: Record<string, string> = {
   'Đã tạm dừng tự động chuyển câu': 'Auto-advance paused',
 
   // History & Report
+  // History Page
+  'Theo dõi tiến độ học tập và các trận đấu đã hoàn tất':
+    'Track your learning progress and completed matches',
+  'Quản lý Quiz': 'Manage Quizzes',
+  'Biệt danh:': 'Nickname:',
+  'Điểm:': 'Score:',
+  'Xem kết quả': 'View results',
+  'Nhận xét AI →': 'AI Feedback →',
   'Trận đã tham gia': 'Played Games',
   'Trận đã làm Host': 'Hosted Games',
   'Báo Cáo Trận Đấu': 'Game Report',
@@ -219,6 +227,34 @@ const VI_TO_EN: Record<string, string> = {
   'Đáp án đúng': 'Correct Answer',
 
   // AI Generate Modal
+  // Public Quizzes Modal
+  'Các bộ Quiz công khai từ người dùng khác. Bấm + để thêm về thư viện của bạn.':
+    'Public quizzes shared by other users. Click + to add to your library.',
+  'Tìm theo tên hoặc mô tả bộ quiz...': 'Search by quiz title or description...',
+
+  // AI Generate Modal
+  'Điền chủ đề muốn tạo quiz từ AI (VD: Tôi muốn bộ quiz có chủ đề liên quan đến lịch sử triều đại thời Lê Sơ)':
+    'Enter a topic to generate a quiz with AI (e.g., World geography and capitals)',
+  'SỐ LƯỢNG CÂU:': 'QUESTIONS:',
+  'Số lượng câu:': 'Questions:',
+  'ĐỘ KHÓ': 'DIFFICULTY',
+  'Độ khó': 'Difficulty',
+  'Trung bình (Hiểu & Vận dụng)': 'Medium (Understand & Apply)',
+  'Dễ (Nhớ & Hiểu)': 'Easy (Recall & Understand)',
+  'Khó (Phân tích & Vận dụng)': 'Hard (Analyze & Apply)',
+  'NGÔN NGỮ': 'LANGUAGE',
+  'Ngôn ngữ': 'Language',
+  'Hủy bỏ': 'Cancel',
+
+  // Quiz Editor split JSX nodes
+  'CÂU HỎI (': 'QUESTIONS (',
+  'Câu hỏi (': 'Questions (',
+
+  // Settings split/dynamic
+  'Hiện tại:': 'Current:',
+  'Chế độ Sáng (Light Mode)': 'Light Mode',
+  'Chế độ Tối (Dark Mode)': 'Dark Mode',
+
   'Sinh Câu Hỏi Bằng AI': 'Generate Questions with AI',
   'Tải lên tài liệu giáo trình, slide bài giảng để AI tự động trích xuất câu hỏi.':
     'Upload textbooks or lecture slides to automatically extract questions with AI.',
@@ -292,6 +328,22 @@ function translateString(raw: string): string | null {
 
   const secCount = trimmed.match(/^(\d+) giây$/);
   if (secCount) return raw.replace(trimmed, `${secCount[1]} seconds`);
+
+  const qShort = trimmed.match(/^(\d+) câu$/);
+  if (qShort) return raw.replace(trimmed, `${qShort[1]} Qs`);
+
+  const playedTab = trimmed.match(/^Trận Đã Tham Gia \((\d+)\)$/);
+  if (playedTab) return raw.replace(trimmed, `Played Games (${playedTab[1]})`);
+
+  const hostedTab = trimmed.match(/^Trận Đã Tổ Chức \(Host\) \((\d+)\)$/);
+  if (hostedTab) return raw.replace(trimmed, `Hosted Games (${hostedTab[1]})`);
+
+  const emailSummary = trimmed.match(
+    /^Nhận bản tóm tắt kết quả về (.+) khi trận đấu kết thúc\.$/,
+  );
+  if (emailSummary) {
+    return raw.replace(trimmed, `Receive a match summary at ${emailSummary[1]} when a game ends.`);
+  }
 
   const ptsCount = trimmed.match(/^(\d+) điểm$/);
   if (ptsCount) return raw.replace(trimmed, `${ptsCount[1]} pts`);
