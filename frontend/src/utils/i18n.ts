@@ -247,8 +247,6 @@ const VI_TO_EN: Record<string, string> = {
   'Xuất sắc': 'Excellent',
   'Khá giỏi': 'Good',
   'Cần nỗ lực hơn': 'Need to study more',
-  'Hạng': 'Rank',
-  'HẠNG': 'RANK',
   'Lời Khuyên Ôn Tập Dành Cho Bạn': 'Advice for you',
   'Các chủ đề trả lời chưa chính xác:': 'Topics with incorrect answers:',
   'Mức Độ Nắm Bắt Kiến Thức Theo Chủ Đề': 'Topic-Based Knowledge Level',
@@ -259,8 +257,8 @@ const VI_TO_EN: Record<string, string> = {
 
   //game report
   'Hoàn chỉnh': 'Completed',
-  'Mã trận:': 'Match Code:',
-  'Nhận xét cá nhân hóa(0-AI Engine)': 'Personal feedback(0-AI Engine)',
+  'Mã trận:': 'Match ID:',
+  'Nhận xét cá nhân hóa (0-AI Engine)': 'Personal feedback (0-AI Engine)',
   'Chào,': 'Hi,',
   'Xuất sắc! Bạn đã nắm rất vững hầu hết các nội dung trọng tâm của bài thi.': 'Excellent! You have mastered most of the key content',
   'Đã gửi yêu cầu phân tích lại AI thành công!': 'Request for AI re-analysis submitted successfully!',
@@ -389,6 +387,8 @@ const VI_TO_EN: Record<string, string> = {
   'Xem báo cáo phân tích lớp học (AI)': 'View class analytics report (AI)',
 
   // Host & Player Game
+  'Kết Quả Trận Đấu': 'Match Results',
+  'Tổng số:': 'Total:',
   'Hạng /': 'Rank /',
   'Đấu Thủ Đã Tham Gia (': 'Players Joined (',
   'Bắt Đầu': 'Start',
@@ -519,6 +519,11 @@ function translateString(raw: string): string | null {
 
   const charCount = trimmed.match(/^(\d+) ký tự$/);
   if (charCount) return raw.replace(trimmed, `${charCount[1]} chars`);
+
+  const correctOutOf = trimmed.match(/^Đúng (\d+)\/(\d+) câu$/);
+  if (correctOutOf) {
+    return raw.replace(trimmed, `${correctOutOf[1]}/${correctOutOf[2]} correct`);
+  }
 
   const secCount = trimmed.match(/^(\d+) giây$/);
   if (secCount) return raw.replace(trimmed, `${secCount[1]} seconds`);
