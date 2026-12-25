@@ -258,12 +258,11 @@ const VI_TO_EN: Record<string, string> = {
   'Đang yếu': 'Weak',
 
   //game report
-  'Hoàn Chỉnh': 'Completed',
-  'HOÀN CHỈNH': 'COMPLETED',
+  'Hoàn chỉnh': 'Completed',
   'Mã trận:': 'Match Code:',
   'Nhận xét cá nhân hóa(0-AI Engine)': 'Personal feedback(0-AI Engine)',
   'Chào,': 'Hi,',
-  'Xuất sắc! Bạn đã nằm rất vững hầu hết các nội dung trọng tâm của bài thi.': 'Excellent! You have mastered most of the key content for the exam.',
+  'Xuất sắc! Bạn đã nắm rất vững hầu hết các nội dung trọng tâm của bài thi.': 'Excellent! You have mastered most of the key content',
   'Đã gửi yêu cầu phân tích lại AI thành công!': 'Request for AI re-analysis submitted successfully!',
   'Không thể thử lại phân tích AI lúc này.': 'The AI analysis cannot be retried at this time.',
   'Đang tổng hợp báo cáo trận đấu...': 'Compiling match report...',
@@ -390,6 +389,8 @@ const VI_TO_EN: Record<string, string> = {
   'Xem báo cáo phân tích lớp học (AI)': 'View class analytics report (AI)',
 
   // Host & Player Game
+  'Hạng /': 'Rank /',
+  'Đấu Thủ Đã Tham Gia (': 'Players Joined (',
   'Bắt Đầu': 'Start',
   'Bắt Đầu Trận Đấu': 'Start Match',
   'Tiếp theo': 'Next',
