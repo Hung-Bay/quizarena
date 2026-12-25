@@ -33,6 +33,7 @@ const VI_TO_EN: Record<string, string> = {
   'Dùng tên tài khoản:': 'Use account name:',
   'Trận Đã Tham Gia (': 'Played Games (',
   'Trận Đã Tổ Chức (Host) (': 'Hosted Games (',
+  'Nội dung câu hỏi': 'Question Content',
   'NỘI DUNG CÂU HỎI': 'QUESTION CONTENT',
   '2000 điểm (Nhân đôi)': '2000 pts (Double)',
   '1000 điểm': '1000 pts',
@@ -47,8 +48,6 @@ const VI_TO_EN: Record<string, string> = {
   'Chế độ hiển thị': 'Visibility',
   'CHẾ ĐỘ HIỂN THỊ': 'VISIBILITY',
   'Riêng tư (Private)': 'Private',
-  'Không công khai (Unlisted)': 'Unlisted',
-  'Công khai (Public)': 'Public',
   'Chưa có câu hỏi nào. Bấm nút (+) để thêm câu hỏi mới.':
     'No questions yet. Click (+) to add a new question.',
   'Hãy thêm câu hỏi mới hoặc chọn một câu hỏi từ danh sách bên trái để chỉnh sửa.':
@@ -58,7 +57,7 @@ const VI_TO_EN: Record<string, string> = {
   '1 Đáp án đúng (Single)': 'Single Choice',
   'Nhiều đáp án đúng (Multiple)': 'Multiple Choice',
   'Đúng / Sai (True/False)': 'True / False',
-  'Thời gian (giây)': 'Time Limit (s)',
+  'Thời gian (Giây)': 'Time Limit (s)',
   'THỜI GIAN (GIÂY)': 'TIME LIMIT (S)',
   'Chủ đề câu hỏi': 'Question Topic',
   'CHỦ ĐỀ CÂU HỎI': 'QUESTION TOPIC',
@@ -95,9 +94,9 @@ const VI_TO_EN: Record<string, string> = {
   'Dành cho người chơi. Nhập mã PIN 6 số để vào phòng thi đấu ngay.':
     'For players. Enter a 6-digit PIN to join a game room immediately.',
   'Vào Dashboard': 'Go to Dashboard',
-  'Quản lý và Tổ chức': 'Manage & Host',
 
   // Dashboard
+  'Chào mừng trở lại,': 'Welcome back,',
   'Quản lý bộ đề trắc nghiệm, tạo phòng thi đấu và xem báo cáo thống kê AI.':
     'Manage quizzes, host live game rooms, and view AI analytics reports.',
   'Tham Gia Trận Đấu': 'Join a Match',
@@ -114,16 +113,11 @@ const VI_TO_EN: Record<string, string> = {
     'View, search, edit, and delete your quiz decks.',
   'Chọn Quiz để Host →': 'Select Quiz to Host →',
   'Lịch Sử Trận Đấu': 'Match History',
-  'Xem lại bảng xếp hạng, kết quả các trận đã đấu và báo cáo phân tích AI.':
-    'Review leaderboards, past match results, and AI analysis reports.',
-  'Xem lịch sử →': 'View history →',
   'ADMIN PANEL': 'ADMIN PANEL',
 
   // Settings Page
   'Giao diện': 'Appearance',
   'Chế độ Sáng / Tối': 'Light / Dark Mode',
-  'Hiện tại: Chế độ Sáng (Light Mode)': 'Current: Light Mode',
-  'Hiện tại: Chế độ Tối (Dark Mode)': 'Current: Dark Mode',
   'Chuyển sang Dark Mode': 'Switch to Dark Mode',
   'Chuyển sang Light Mode': 'Switch to Light Mode',
   'Phông chữ': 'Font Family',
@@ -133,6 +127,8 @@ const VI_TO_EN: Record<string, string> = {
   'Hiện tại: Tiếng Việt (Mặc định)': 'Current: Tiếng Việt (Default)',
   'Thông báo': 'Notifications',
   'Gửi báo cáo về email sau mỗi trận đấu': 'Email report after every match',
+  'Nhận bản tóm tắt kết quả về': 'Receive a summary report at',
+  'khi trận đấu kết thúc.': 'when the match ends.',
   'Tài khoản': 'Account',
   'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản QuizArena?':
     'Are you sure you want to log out of QuizArena?',
@@ -198,19 +194,73 @@ const VI_TO_EN: Record<string, string> = {
   'Phòng cần mật khẩu': 'Password Required',
   'Nhập mật khẩu phòng...': 'Enter room password...',
 
+  //play
+  'Đã Vào Phòng Đấu!': 'Entered Game Room!',
+  'Hãy chú ý màn hình máy chiếu của Host. Trận đấu sắp bắt đầu!':
+    'Pay attention to the Host screen. The match is about to begin!',
+  'Đã kết nối phòng đấu trực tiếp': 'Connected to live game room',
+  'Thoát phòng chờ': 'Leave Lobby',
+
+  //host
+  'MÃ PIN:': 'PIN:',
+  'Rời phòng': 'Leave Room',
+  'người chơi': 'player(s)',
+  'Quét QR hoặc truy cập': 'Scan QR or use link',
+  'Nhập PIN:': 'Enter PIN:',
+  'Đấu Thủ Đã Tham Gia': 'Opponent(s) Joined',
+  'Bắt đầu trận đấu': 'Start Game',
+  'Chạm để kick người chơi': 'Click to kick player',
+
   // Host & Player Game
   'Đã Bị Loại': 'Kicked',
   'Trở về màn hình tham gia': 'Back to Join Screen',
   '✓ Đã ghi nhận câu trả lời! Đang chờ đối thủ nộp bài...':
     '✓ Answer recorded! Waiting for other players...',
-  'Đang đợi người chơi quét mã...': 'Waiting for players to scan...',
-  'Kick người chơi': 'Kick Player',
-  'Kick': 'Kick',
   'Câu Tiếp Theo': 'Next Question',
   'Kết thúc': 'End Game',
-  'Bắt đầu': 'Start Game',
-  'Giải thích: ': 'Explanation: ',
   'Đã tạm dừng tự động chuyển câu': 'Auto-advance paused',
+  'Phân Bổ Câu Trả Lời': 'Answer Distribution',
+  'Giải thích:': 'Explanation:',
+  'Kết quả câu': 'Question Result',
+  'KẾT QUẢ CÂU': 'QUESTION RESULT',
+  'BẢNG VINH DANH': 'LEADERBOARD',
+  'Top các chiến binh xuất sắc nhất': 'Top players',
+  'Xem Báo Cáo Phân Tích Lớp Học': 'View Class Analysis Report',
+  'Về Quản Lý Quiz': 'Back to Quiz Management',
+
+  'Chính Xác': 'Correct',
+  'Chưa Đúng': 'Incorrect',
+  'Cố gắng ở câu kế tiếp nhé!': 'Try again on the next question!',
+  'Thứ hạng': 'Rank',
+  'Chuỗi đúng': 'Correct Streak',
+  'Trận Đấu Kết Thúc': 'Match Ended',
+  'Bạn đã hoàn thành xuất sắc bài thi!': 'You have completed the test excellently!',
+  'Thứ Hạng Chung Cuộc': 'Overall Rank',
+  'THỨ HẠNG CHUNG CUỘC': 'OVERALL RANK',
+  'Tổng điểm': 'Total Score',
+  'Xem Báo Cáo & Nhận Xét Cá Nhân': 'View Report & Personal Feedback',
+  'Chơi Trận Khác (Nhập PIN)': 'Play Another Match (Enter PIN)',
+
+  //game report
+  'Hoàn Chỉnh': 'Completed',
+  'HOÀN CHỈNH': 'COMPLETED',
+  'Mã trận:': 'Match Code:',
+  'Nhận xét cá nhân hóa': 'Personal feedback',
+  'Chào,': 'Hi,',
+  'Xuất sắc! Bạn đã nằm vững hầu hết các nội dung trọng tâm của bài thi.': 'Excellent! You have mastered most of the key content for the exam.',
+  'Đã gửi yêu cầu phân tích lại AI thành công!' : 'Request for AI re-analysis submitted successfully!',
+  'Không thể thử lại phân tích AI lúc này.' : 'The AI analysis cannot be retried at this time.',
+  'Đang tổng hợp báo cáo trận đấu...': 'Compiling match report...',
+  'Hệ thống đang đối soát dữ liệu và phân tích chỉ số học tập.' : 'The system is reconciling data and analyzing learning metrics.',
+  'Không tìm thấy báo cáo': 'No report found',
+  'Báo cáo chưa được khởi tạo hoặc trận đấu chưa kết thúc hoàn toàn.': 'The report has not been generated, or the match has not yet ended.',
+  'Quay lại lịch sử' : 'Back to history',
+  'Thử lại phân tích AI' : 'Retry AI analysis',
+  'Chế độ phân tích dự phòng (Degraded):' : 'Degraded analysis mode:',
+  'Cổng AI Gemini tạm thời bận hoặc gặp lỗi mạng. Toàn bộ số liệu thống kê lớp học, câu hỏi, phân bố lựa chọn và điểm số vẫn chính xác tuyệt đối 100%.':
+   'The Gemini AI portal is temporarily busy or experiencing a network error. All class statistics, questions, response distributions, and scores remain 100% accurate.',
+  
+
 
   // History & Report
   // History Page
@@ -227,16 +277,13 @@ const VI_TO_EN: Record<string, string> = {
   'Kết Quả Của Bạn': 'Your Result',
   'Báo Cáo Toàn Trận': 'Full Match Report',
   'Chi Tiết Phân Bố Trả Lời Từng Câu Hỏi': 'Answer Distribution by Question',
-  'HẠNG / 1': 'RANK / 1',
   'TỔNG ĐIỂM': 'TOTAL SCORE',
   'Số câu đúng': 'Correct Answers',
   'Tỷ lệ chính xác': 'Accuracy',
   'Đánh giá chung': 'Overall Rating',
   'Vào phòng đấu khác': 'Join Another Room',
-  'HOÀN CHỈNH': 'COMPLETED',
   'Xem kết quả trận đấu': 'View Match Results',
   'Game': 'Game',
-  'Bảng Xếp Hạng': 'Leaderboard',
   'Đáp án đúng': 'Correct Answer',
 
   // AI Generate Modal
@@ -253,11 +300,127 @@ const VI_TO_EN: Record<string, string> = {
   'ĐỘ KHÓ': 'DIFFICULTY',
   'Độ khó': 'Difficulty',
   'Trung bình (Hiểu & Vận dụng)': 'Medium (Understand & Apply)',
-  'Dễ (Nhớ & Hiểu)': 'Easy (Recall & Understand)',
-  'Khó (Phân tích & Vận dụng)': 'Hard (Analyze & Apply)',
+  'Dễ (Nhận biết)': 'Easy (Recall & Understand)',
+  'Khó (Phân tích chuyên sâu)': 'Hard (Analyze & Apply)',
   'NGÔN NGỮ': 'LANGUAGE',
   'Ngôn ngữ': 'Language',
   'Hủy bỏ': 'Cancel',
+
+  // Admin Page
+  'Quản Trị Hệ Thống': 'System Administration',
+  'Trận Đang Chạy': 'Active Games',
+  'Kết Nối WebSocket': 'WebSocket Connections',
+  'Thời gian thực qua Nginx': 'Real-time via Nginx',
+  'Tổng Người Dùng': 'Total Users',
+  'Host & Players đã đăng ký': 'Registered Hosts & Players',
+  'Tổng Bộ Quiz': 'Total Quizzes',
+  'Kho nội dung câu hỏi': 'Question library',
+  'Người dùng': 'Users',
+  'Vai trò': 'Role',
+  'Trạng thái': 'Status',
+  'Thao tác': 'Actions',
+  'Tên Quiz': 'Quiz Name',
+  'Lượt chơi': 'Plays',
+  'Kiểm duyệt': 'Moderation',
+  'Thời gian': 'Time',
+  'Hành động': 'Action',
+  'Đối tượng': 'Target',
+  'Chi tiết': 'Details',
+  'Tìm email hoặc biệt danh...': 'Search email or nickname...',
+  'VD: Vi phạm bản quyền, ngôn từ không phù hợp...':
+    'e.g. Copyright violation, inappropriate language...',
+
+  // Dashboard
+  'Trạng Thái An Ninh Phiên Làm Việc': 'Session Security Status',
+  'Vị trí Access Token': 'Access Token Location',
+  'In-Memory Only (An Toàn)': 'In-Memory Only (Secure)',
+  'Cơ chế Refresh Token': 'Refresh Token Mechanism',
+  'Vai trò hệ thống': 'System Role',
+  'Tham gia trận đấu bằng mã PIN': 'Join match with PIN',
+  'Trang Quản trị Hệ thống': 'System Admin Panel',
+
+  // Game Report Page
+  'Số người tham gia': 'Participants',
+  'Điểm trung bình': 'Average Score',
+  'Tỷ lệ trả lời đúng': 'Accuracy Rate',
+  'Tổng số câu hỏi': 'Total Questions',
+  'Chưa có tóm tắt chi tiết.': 'No detailed summary available yet.',
+  'Chưa ghi nhận điểm mạnh đặc thù.': 'No specific strengths recorded yet.',
+  'Lớp học không có điểm yếu nghiêm trọng.': 'No critical weaknesses found.',
+  'Chủ đề': 'Topic',
+  'Số câu': 'Questions',
+  'Tỷ lệ đúng': 'Accuracy',
+  'Mức độ': 'Level',
+  'Đúng:': 'Correct:',
+
+  // History Page
+  'Đang tải thông tin phiên...': 'Loading session...',
+  'Lịch Sử': 'History',
+  'Đang tải lịch sử thi đấu...': 'Loading match history...',
+  'Không thể tải lịch sử tham gia. Vui lòng thử lại sau.':
+    'Could not load played history. Please try again later.',
+  'Chưa có trận đấu nào': 'No matches yet',
+  'Đang tải danh sách trận tổ chức...': 'Loading hosted games...',
+  'Không thể tải danh sách trận Host (yêu cầu quyền Host). Vui lòng kiểm tra lại tài khoản.':
+    'Could not load hosted games (Host role required). Please check your account.',
+  'Chưa tổ chức trận nào': 'No hosted games yet',
+  'Sắp xếp:': 'Sort:',
+  'Điểm số giảm dần': 'Highest score first',
+  'Streak giảm dần': 'Highest streak first',
+  'Đang tải bảng kết quả...': 'Loading results...',
+  'Không thể tải kết quả trận đấu này.': 'Could not load results for this match.',
+  'Không có dữ liệu người chơi trong trận đấu này.': 'No player data for this match.',
+  'Xem Báo Cáo Chi Tiết AI': 'View Detailed AI Report',
+  'Xem báo cáo phân tích lớp học (AI)': 'View class analytics report (AI)',
+
+  // Host & Player Game
+  'Bắt Đầu': 'Start',
+  'Bắt Đầu Trận Đấu': 'Start Match',
+  'Tiếp theo': 'Next',
+  'Bế Mạc': 'Finish',
+  'Xem Xếp Hạng & Bế Mạc': 'View Standings & Finish',
+  'Rời phòng và quay về Quản lý Quiz': 'Leave room and return',
+  'Kết thúc trận sớm': 'End match early',
+  'Toàn màn hình': 'Fullscreen',
+  'CHÍNH XÁC! 🎉': 'CORRECT! 🎉',
+  'CHƯA ĐÚNG 😢': 'INCORRECT 😢',
+
+  // Auth / Landing / Lobby / Join
+  'Dành cho Host': 'For Hosts',
+  'Làm mới danh sách phòng': 'Refresh room list',
+  'VD: Siêu Trí Tuệ': 'e.g. BrainMaster',
+  'Đăng Nhập Host': 'Host Login',
+  '(Mã đã hết hạn, vui lòng đăng nhập lại)': '(Code expired, please log in again)',
+  'Đang xác thực...': 'Verifying...',
+  'hoặc đăng nhập nhanh': 'or quick sign in',
+  'hoặc': 'or',
+  'Tạo Tài Khoản': 'Create Account',
+  'Đăng ký tài khoản': 'Sign up',
+  'Thầy Hưng / QuizMaster': 'John / QuizMaster',
+
+  // Quiz Editor & Quiz List
+  'Đang tải bộ câu hỏi...': 'Loading quiz...',
+  'Thêm lựa chọn': 'Add option',
+  'Xuất bản': 'Publish',
+  'Thêm câu hỏi mới': 'Add new question',
+  'Xóa câu hỏi này': 'Delete this question',
+  'Nhập nội dung câu hỏi trắc nghiệm...': 'Enter question content...',
+  'VD: Thời Lý - Trần': 'e.g. World Geography',
+  'Xóa lựa chọn này': 'Delete this option',
+  'Giải thích ngắn gọn lý do tại sao phương án này là đúng...':
+    'Briefly explain why this option is correct...',
+  'Bạn không có quyền để tạo quiz hoặc mở phòng đấu.':
+    'You do not have permission to create quizzes or host games.',
+  'Đang tải danh sách Quiz...': 'Loading quizzes...',
+  'Trống không': 'Empty',
+  'Đang tải danh sách Quiz Public...': 'Loading public quizzes...',
+  'Chưa có bộ Quiz Public nào khác': 'No other public quizzes yet',
+  'Soạn mới': 'New Quiz',
+  'Bấm để xem đầy đủ tên và mô tả': 'Click to view full title and description',
+  'Thích bộ quiz này': 'Like this quiz',
+  'Xóa tệp PDF': 'Remove PDF file',
+  'Chọn tệp tài liệu (PDF, DOC, DOCX, TXT) nếu không muốn nhập chủ đề':
+    'Choose a document (PDF, DOC, DOCX, TXT) instead of entering a topic',
 
   // Quiz Editor split JSX nodes
   'CÂU HỎI (': 'QUESTIONS (',
@@ -287,8 +450,6 @@ const VI_TO_EN: Record<string, string> = {
   'Riêng tư': 'Private',
 
   // Auth
-  'Quên mật khẩu?': 'Forgot password?',
-  'Chưa có tài khoản?': "Don't have an account?",
   'Đã có tài khoản?': 'Already have an account?',
   'Đăng ký ngay': 'Sign up now',
   'Đăng nhập ngay': 'Sign in now',

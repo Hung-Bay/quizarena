@@ -169,9 +169,7 @@ export const LoginPage: React.FC = () => {
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Về trang chủ</span>
           </Link>
-          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow-md shadow-indigo-600/30">
-            Q
-          </div>
+          <img src="/vite.png" alt="QuizArena" className="w-8 h-8 rounded-lg shadow-md shadow-indigo-600/30" />
         </div>
 
         {/* Brand header */}
