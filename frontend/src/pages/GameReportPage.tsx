@@ -572,9 +572,9 @@ export const GameReportPage: React.FC = () => {
                               <span className="text-xs font-semibold">{pct}%</span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                             <span
-                              className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                              className={`inline-block whitespace-nowrap text-xs px-2.5 py-1 rounded-full font-semibold ${
                                 topic.mastery_level === 'mastered'
                                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                                   : topic.mastery_level === 'review_needed' || topic.mastery_level === 'developing'
