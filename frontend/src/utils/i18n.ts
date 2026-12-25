@@ -200,6 +200,7 @@ const VI_TO_EN: Record<string, string> = {
     'Pay attention to the Host screen. The match is about to begin!',
   'Đã kết nối phòng đấu trực tiếp': 'Connected to live game room',
   'Thoát phòng chờ': 'Leave Lobby',
+  'điểm': 'points',
 
   //host
   'MÃ PIN:': 'PIN:',
@@ -210,6 +211,7 @@ const VI_TO_EN: Record<string, string> = {
   'Đấu Thủ Đã Tham Gia': 'Opponent(s) Joined',
   'Bắt đầu trận đấu': 'Start Game',
   'Chạm để kick người chơi': 'Click to kick player',
+  'Đang đợi người chơi quét mã...': 'Waiting for players',
 
   // Host & Player Game
   'Đã Bị Loại': 'Kicked',
@@ -227,6 +229,7 @@ const VI_TO_EN: Record<string, string> = {
   'Top các chiến binh xuất sắc nhất': 'Top players',
   'Xem Báo Cáo Phân Tích Lớp Học': 'View Class Analysis Report',
   'Về Quản Lý Quiz': 'Back to Quiz Management',
+  'Câu': 'Question',
 
   'Chính Xác': 'Correct',
   'Chưa Đúng': 'Incorrect',
@@ -238,28 +241,41 @@ const VI_TO_EN: Record<string, string> = {
   'Thứ Hạng Chung Cuộc': 'Overall Rank',
   'THỨ HẠNG CHUNG CUỘC': 'OVERALL RANK',
   'Tổng điểm': 'Total Score',
+  'Tổng điểm:': 'Total Score:',
   'Xem Báo Cáo & Nhận Xét Cá Nhân': 'View Report & Personal Feedback',
   'Chơi Trận Khác (Nhập PIN)': 'Play Another Match (Enter PIN)',
+  'Xuất sắc': 'Excellent',
+  'Khá giỏi': 'Good',
+  'Cần nỗ lực hơn': 'Need to study more',
+  'Hạng': 'Rank',
+  'HẠNG': 'RANK',
+  'Lời Khuyên Ôn Tập Dành Cho Bạn': 'Advice for you',
+  'Các chủ đề trả lời chưa chính xác:': 'Topics with incorrect answers:',
+  'Mức Độ Nắm Bắt Kiến Thức Theo Chủ Đề': 'Topic-Based Knowledge Level',
+  'Nhận Định Tổng Thể Từ Trợ Lý AI': 'Overall AI Summary',
+  'Đã thành thạo': 'Mastered',
+  'Cần ôn tập': 'Need to study more',
+  'Đang yếu': 'Weak',
 
   //game report
   'Hoàn Chỉnh': 'Completed',
   'HOÀN CHỈNH': 'COMPLETED',
   'Mã trận:': 'Match Code:',
-  'Nhận xét cá nhân hóa': 'Personal feedback',
+  'Nhận xét cá nhân hóa(0-AI Engine)': 'Personal feedback(0-AI Engine)',
   'Chào,': 'Hi,',
-  'Xuất sắc! Bạn đã nằm vững hầu hết các nội dung trọng tâm của bài thi.': 'Excellent! You have mastered most of the key content for the exam.',
-  'Đã gửi yêu cầu phân tích lại AI thành công!' : 'Request for AI re-analysis submitted successfully!',
-  'Không thể thử lại phân tích AI lúc này.' : 'The AI analysis cannot be retried at this time.',
+  'Xuất sắc! Bạn đã nằm rất vững hầu hết các nội dung trọng tâm của bài thi.': 'Excellent! You have mastered most of the key content for the exam.',
+  'Đã gửi yêu cầu phân tích lại AI thành công!': 'Request for AI re-analysis submitted successfully!',
+  'Không thể thử lại phân tích AI lúc này.': 'The AI analysis cannot be retried at this time.',
   'Đang tổng hợp báo cáo trận đấu...': 'Compiling match report...',
-  'Hệ thống đang đối soát dữ liệu và phân tích chỉ số học tập.' : 'The system is reconciling data and analyzing learning metrics.',
+  'Hệ thống đang đối soát dữ liệu và phân tích chỉ số học tập.': 'The system is reconciling data and analyzing learning metrics.',
   'Không tìm thấy báo cáo': 'No report found',
   'Báo cáo chưa được khởi tạo hoặc trận đấu chưa kết thúc hoàn toàn.': 'The report has not been generated, or the match has not yet ended.',
-  'Quay lại lịch sử' : 'Back to history',
-  'Thử lại phân tích AI' : 'Retry AI analysis',
-  'Chế độ phân tích dự phòng (Degraded):' : 'Degraded analysis mode:',
+  'Quay lại lịch sử': 'Back to history',
+  'Thử lại phân tích AI': 'Retry AI analysis',
+  'Chế độ phân tích dự phòng (Degraded):': 'Degraded analysis mode:',
   'Cổng AI Gemini tạm thời bận hoặc gặp lỗi mạng. Toàn bộ số liệu thống kê lớp học, câu hỏi, phân bố lựa chọn và điểm số vẫn chính xác tuyệt đối 100%.':
-   'The Gemini AI portal is temporarily busy or experiencing a network error. All class statistics, questions, response distributions, and scores remain 100% accurate.',
-  
+    'The Gemini AI portal is temporarily busy or experiencing a network error. All class statistics, questions, response distributions, and scores remain 100% accurate.',
+
 
 
   // History & Report
