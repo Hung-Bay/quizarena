@@ -214,7 +214,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <p className="text-sm font-semibold text-white">Ngôn ngữ (Language)</p>
-                <p className="text-xs text-slate-400">
+                <p key={selectedLang} className="text-xs text-slate-400">
                   {selectedLang === 'vi' ? 'Hiện tại: Tiếng Việt (Mặc định)' : 'Current: English'}
                 </p>
               </div>

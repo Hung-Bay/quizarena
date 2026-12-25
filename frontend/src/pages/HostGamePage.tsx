@@ -381,7 +381,7 @@ export const HostGamePage: React.FC = () => {
               {autoNextSeconds !== null && (
                 <div className="mt-6 flex items-center justify-center gap-3 text-sm text-slate-300">
                   <Clock className="w-4 h-4 text-amber-400" />
-                  <span>
+                  <span key={`${autoNextPaused}-${autoNextSeconds}`}>
                     {autoNextPaused
                       ? "Đã tạm dừng tự động chuyển câu"
                       : `Tự động chuyển câu tiếp theo sau ${autoNextSeconds}s`}
