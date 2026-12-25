@@ -48,8 +48,6 @@ const VI_TO_EN: Record<string, string> = {
   'Chế độ hiển thị': 'Visibility',
   'CHẾ ĐỘ HIỂN THỊ': 'VISIBILITY',
   'Riêng tư (Private)': 'Private',
-  'Không công khai (Unlisted)': 'Unlisted',
-  'Công khai (Public)': 'Public',
   'Chưa có câu hỏi nào. Bấm nút (+) để thêm câu hỏi mới.':
     'No questions yet. Click (+) to add a new question.',
   'Hãy thêm câu hỏi mới hoặc chọn một câu hỏi từ danh sách bên trái để chỉnh sửa.':
@@ -96,7 +94,6 @@ const VI_TO_EN: Record<string, string> = {
   'Dành cho người chơi. Nhập mã PIN 6 số để vào phòng thi đấu ngay.':
     'For players. Enter a 6-digit PIN to join a game room immediately.',
   'Vào Dashboard': 'Go to Dashboard',
-  'Quản lý và Tổ chức': 'Manage & Host',
 
   // Dashboard
   'Chào mừng trở lại,': 'Welcome back,',
@@ -116,16 +113,11 @@ const VI_TO_EN: Record<string, string> = {
     'View, search, edit, and delete your quiz decks.',
   'Chọn Quiz để Host →': 'Select Quiz to Host →',
   'Lịch Sử Trận Đấu': 'Match History',
-  'Xem lại bảng xếp hạng, kết quả các trận đã đấu và báo cáo phân tích AI.':
-    'Review leaderboards, past match results, and AI analysis reports.',
-  'Xem lịch sử →': 'View history →',
   'ADMIN PANEL': 'ADMIN PANEL',
 
   // Settings Page
   'Giao diện': 'Appearance',
   'Chế độ Sáng / Tối': 'Light / Dark Mode',
-  'Hiện tại: Chế độ Sáng (Light Mode)': 'Current: Light Mode',
-  'Hiện tại: Chế độ Tối (Dark Mode)': 'Current: Dark Mode',
   'Chuyển sang Dark Mode': 'Switch to Dark Mode',
   'Chuyển sang Light Mode': 'Switch to Light Mode',
   'Phông chữ': 'Font Family',
@@ -285,7 +277,6 @@ const VI_TO_EN: Record<string, string> = {
   'Kết Quả Của Bạn': 'Your Result',
   'Báo Cáo Toàn Trận': 'Full Match Report',
   'Chi Tiết Phân Bố Trả Lời Từng Câu Hỏi': 'Answer Distribution by Question',
-  'HẠNG / 1': 'RANK / 1',
   'TỔNG ĐIỂM': 'TOTAL SCORE',
   'Số câu đúng': 'Correct Answers',
   'Tỷ lệ chính xác': 'Accuracy',
@@ -293,7 +284,6 @@ const VI_TO_EN: Record<string, string> = {
   'Vào phòng đấu khác': 'Join Another Room',
   'Xem kết quả trận đấu': 'View Match Results',
   'Game': 'Game',
-  'Bảng Xếp Hạng': 'Leaderboard',
   'Đáp án đúng': 'Correct Answer',
 
   // AI Generate Modal
@@ -460,8 +450,6 @@ const VI_TO_EN: Record<string, string> = {
   'Riêng tư': 'Private',
 
   // Auth
-  'Quên mật khẩu?': 'Forgot password?',
-  'Chưa có tài khoản?': "Don't have an account?",
   'Đã có tài khoản?': 'Already have an account?',
   'Đăng ký ngay': 'Sign up now',
   'Đăng nhập ngay': 'Sign in now',
