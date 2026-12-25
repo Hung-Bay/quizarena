@@ -128,7 +128,7 @@ export const HostGamePage: React.FC = () => {
                     // Bỏ qua lỗi nếu phòng đã hủy/kết thúc trước đó
                   }
                 }
-                navigate('/quizzes');
+                navigate('/lobby');
               }}
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
               title="Rời phòng và quay về Quản lý Quiz"
@@ -464,7 +464,7 @@ export const HostGamePage: React.FC = () => {
                 <span>Xem Báo Cáo Phân Tích Lớp Học</span>
               </button>
               <button
-                onClick={() => navigate(`/quizzes`)}
+                onClick={() => navigate(`/lobby`)}
                 className="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm cursor-pointer transition"
               >
                 Về Quản Lý Quiz
