@@ -74,7 +74,12 @@ async def create_game(
 
     pw_hash: str | None = None
     if body.visibility == "private" and body.room_password:
-        pw_hash = await security.hash_password_async(body.room_password.strip())
+        import hashlib
+        import secrets
+
+        salt = secrets.token_hex(16)
+        digest = hashlib.sha256(f"{salt}:{body.room_password.strip()}".encode()).hexdigest()
+        pw_hash = f"sha256${salt}${digest}"
 
     async with session.begin():
         game = await game_service.create_game(
@@ -569,9 +574,17 @@ async def join_game(
         if gs_check and gs_check.visibility == "private" and gs_check.room_password_hash:
             pw_ok = False
             if body.room_password:
-                pw_ok = await security.verify_password_or_dummy_async(
-                    body.room_password.strip(), gs_check.room_password_hash
-                )
+                candidate = body.room_password.strip()
+                stored = gs_check.room_password_hash
+                if stored.startswith("sha256$"):
+                    import hashlib
+                    import hmac
+
+                    _, salt, expected_digest = stored.split("$", 2)
+                    actual_digest = hashlib.sha256(f"{salt}:{candidate}".encode()).hexdigest()
+                    pw_ok = hmac.compare_digest(actual_digest, expected_digest)
+                else:
+                    pw_ok = await security.verify_password_or_dummy_async(candidate, stored)
             if not pw_ok:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
