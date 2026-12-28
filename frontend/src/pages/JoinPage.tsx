@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { z } from 'zod';
 import { apiRequest } from '../services/apiClient';
@@ -22,6 +22,7 @@ export const JoinPage: React.FC = () => {
   const [nickname, setNickname] = useState('');
   const [errors, setErrors] = useState<{ pin?: string; nickname?: string; general?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [roomPassword, setRoomPassword] = useState('');
@@ -44,6 +45,7 @@ export const JoinPage: React.FC = () => {
     user?.display_name && nameMode === 'account' ? user.display_name.slice(0, 20) : nickname.trim();
 
   const attemptJoin = async (password?: string) => {
+    if (submittingRef.current || isSubmitting) return;
     setErrors({});
     setPasswordError(null);
 
@@ -58,6 +60,7 @@ export const JoinPage: React.FC = () => {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const response = await apiRequest<components['schemas']['JoinGameResponse']>('/api/v1/games/join', {
@@ -97,6 +100,7 @@ export const JoinPage: React.FC = () => {
         setErrors({ general: msg });
       }
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

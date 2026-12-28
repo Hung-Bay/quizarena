@@ -66,13 +66,15 @@ export const HostGamePage: React.FC = () => {
     tokenStore.clearGuestToken();
   }, []);
 
+  const isValidUuid = !!gameId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(gameId);
+
   const {
     state,
     hostStartGame,
     hostNextQuestion,
     hostEndGame,
     hostKickPlayer,
-  } = useGameSocket(gameId || "", null, initialPin);
+  } = useGameSocket(isValidUuid ? gameId! : "", null, initialPin);
 
   useEffect(() => {
     if (state.status !== "question_result") {
@@ -112,6 +114,26 @@ export const HostGamePage: React.FC = () => {
   };
 
   const joinUrl = `${window.location.origin}/join?pin=${state.pin}`;
+
+  if (!isValidUuid) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6">
+        <div className="max-w-md w-full bg-slate-900 border border-red-500/30 rounded-2xl p-8 text-center space-y-4">
+          <h1 className="text-xl font-bold text-red-400">Mã phòng không hợp lệ</h1>
+          <p className="text-sm text-slate-400">
+            Đường dẫn phòng đấu không đúng định dạng hoặc phòng không tồn tại.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/lobby")}
+            className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition"
+          >
+            Quay lại phòng đấu
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-indigo-500 selection:text-white">

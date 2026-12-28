@@ -41,6 +41,7 @@ export const LoginPage: React.FC = () => {
   const [otpSecondsLeft, setOtpSecondsLeft] = useState(300);
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
@@ -104,6 +105,7 @@ export const LoginPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || isSubmitting) return;
     setErrors({});
 
     const validation = loginSchema.safeParse({ email, password });
@@ -117,6 +119,7 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const res = await login(email, password);
@@ -131,6 +134,7 @@ export const LoginPage: React.FC = () => {
         general: err?.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.',
       });
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
