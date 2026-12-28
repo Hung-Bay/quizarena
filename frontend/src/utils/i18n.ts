@@ -272,7 +272,7 @@ const VI_TO_EN: Record<string, string> = {
   'Chế độ phân tích dự phòng (Degraded):': 'Degraded analysis mode:',
   'Cổng AI Gemini tạm thời bận hoặc gặp lỗi mạng. Toàn bộ số liệu thống kê lớp học, câu hỏi, phân bố lựa chọn và điểm số vẫn chính xác tuyệt đối 100%.':
     'The Gemini AI portal is temporarily busy or experiencing a network error. All class statistics, questions, response distributions, and scores remain 100% accurate.',
-
+  'Khá tốt! Bạn đã đạt yêu cầu cơ bản nhưng cần lưu ý thêm một số chủ đề hay nhầm lẫn.': 'Pretty good! You\'ve met the basic requirements, but watch out for a few commonly confused topics.',
 
 
   // History & Report
