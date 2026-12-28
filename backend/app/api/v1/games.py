@@ -403,7 +403,7 @@ async def get_game_report(
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Bạn không có quyền xem báo cáo trận đấu này.",
-                )
+                ) from None
             if game.host_id != requester_id:
                 stmt_mp = select(GamePlayer.id).where(
                     GamePlayer.session_id == id, GamePlayer.user_id == requester_id
