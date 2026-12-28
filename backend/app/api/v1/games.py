@@ -388,7 +388,9 @@ async def get_game_report(
                 stmt_gp = select(GamePlayer.id).where(
                     GamePlayer.session_id == id, GamePlayer.id == guest_pid
                 )
-                is_guest_participant = (await session.execute(stmt_gp)).scalar_one_or_none() is not None
+                is_guest_participant = (
+                    await session.execute(stmt_gp)
+                ).scalar_one_or_none() is not None
             except ValueError:
                 is_guest_participant = False
             if not is_guest_participant:
@@ -408,7 +410,9 @@ async def get_game_report(
                 stmt_mp = select(GamePlayer.id).where(
                     GamePlayer.session_id == id, GamePlayer.user_id == requester_id
                 )
-                is_user_participant = (await session.execute(stmt_mp)).scalar_one_or_none() is not None
+                is_user_participant = (
+                    await session.execute(stmt_mp)
+                ).scalar_one_or_none() is not None
                 if not is_user_participant:
                     raise HTTPException(
                         status_code=status.HTTP_403_FORBIDDEN,
