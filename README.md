@@ -2,6 +2,18 @@
 
 Nền tảng thi đố trực tuyến thời gian thực (Realtime Multiplayer Quiz), bộ câu hỏi được sinh tự động từ tài liệu học tập bằng AI (Google Gemini).
 
+- **Production:** [https://requiz.io.vn](https://requiz.io.vn)
+- **Tài liệu bảo mật:** [docs/SECURITY.md](docs/SECURITY.md)
+- **Tiến độ & lịch sử cập nhật:** [docs/PROGRESS.md](docs/PROGRESS.md)
+
+### Tính năng nổi bật
+- Tạo/sửa/xuất bản bộ Quiz thủ công hoặc sinh tự động từ tài liệu bằng AI (5–15 câu hỏi).
+- Kho Quiz Public có tìm kiếm, sắp xếp, phân trang, Like và Clone (chống đăng lại bản sao lên Public).
+- Phòng đấu `Online` / `Private` (mật khẩu SHA-256 + salt), Lobby trực tuyến, ghép trận ngẫu nhiên, mã PIN & QR Code.
+- Chơi Live Realtime qua WebSocket (tự khôi phục qua `snapshot` khi F5), auto-next 10s có Pause/Resume, Kick người chơi.
+- Báo cáo sau trận đấu (AI + thống kê chi tiết theo từng đáp án A–D), tự động gửi email báo cáo khi người dùng bật trong `/settings`.
+- Hỗ trợ **Dark / Light Mode**, chọn Font chữ, và đa ngôn ngữ **Tiếng Việt / English**.
+
 ---
 
 ## 1. Yêu Cầu Môi Trường (Prerequisites)

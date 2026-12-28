@@ -205,13 +205,24 @@ async def get_game_detail(
     redis: RedisClient,
     claims: Annotated[dict[str, Any], Depends(require_permissions(PermissionCode.GAME_PLAY))],
 ) -> GameDetailResponse:
-    """Xem thông tin chi tiết trận đấu."""
+    """Xem thông tin chi tiết trận đấu (chỉ Host, Admin hoặc người chơi trong trận)."""
     user_id = uuid.UUID(claims["sub"])
     roles = claims.get("roles", [])
     async with session.begin():
         detail = await game_service.get_game_detail(session, redis, game_id=id)
-    if str(detail.get("host_id")) != str(user_id) and "ADMIN" not in roles:
-        detail["pin"] = "******"
+        is_host = str(detail.get("host_id")) == str(user_id)
+        is_admin = "ADMIN" in roles
+        if not is_host and not is_admin:
+            stmt_player = select(GamePlayer.id).where(
+                GamePlayer.session_id == id, GamePlayer.user_id == user_id
+            )
+            is_participant = (await session.execute(stmt_player)).scalar_one_or_none() is not None
+            if not is_participant:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Bạn không có quyền xem thông tin trận đấu này.",
+                )
+            detail["pin"] = "******"
     return GameDetailResponse(**detail)
 
 
@@ -362,10 +373,54 @@ async def get_game_report(
     """
     stmt = select(GameReport).where(GameReport.session_id == id)
     report = (await session.execute(stmt)).scalar_one_or_none()
+    stmt_game = select(GameSession).where(GameSession.id == id)
+    game = (await session.execute(stmt_game)).scalar_one_or_none()
+
+    # Phân quyền IDOR: chỉ Host, Admin hoặc người chơi trong trận mới được xem báo cáo
+    user_sub = str(claims.get("sub", ""))
+    user_roles = claims.get("roles", [])
+    is_admin = "ADMIN" in user_roles
+    if game and not is_admin:
+        if user_sub.startswith("guest:"):
+            guest_pid_raw = user_sub.replace("guest:", "")
+            try:
+                guest_pid = uuid.UUID(guest_pid_raw)
+                stmt_gp = select(GamePlayer.id).where(
+                    GamePlayer.session_id == id, GamePlayer.id == guest_pid
+                )
+                is_guest_participant = (
+                    await session.execute(stmt_gp)
+                ).scalar_one_or_none() is not None
+            except ValueError:
+                is_guest_participant = False
+            if not is_guest_participant:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Bạn không có quyền xem báo cáo trận đấu này.",
+                )
+        else:
+            try:
+                requester_id = uuid.UUID(user_sub)
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Bạn không có quyền xem báo cáo trận đấu này.",
+                ) from None
+            if game.host_id != requester_id:
+                stmt_mp = select(GamePlayer.id).where(
+                    GamePlayer.session_id == id, GamePlayer.user_id == requester_id
+                )
+                is_user_participant = (
+                    await session.execute(stmt_mp)
+                ).scalar_one_or_none() is not None
+                if not is_user_participant:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Bạn không có quyền xem báo cáo trận đấu này.",
+                    )
+
     if not report:
         # Kiểm tra xem trận đấu đã kết thúc chưa
-        stmt_game = select(GameSession).where(GameSession.id == id)
-        game = (await session.execute(stmt_game)).scalar_one_or_none()
         if game and (game.status == "finished" or game.ended_at is not None):
             return GameReportResponse(
                 id=uuid.uuid4(),

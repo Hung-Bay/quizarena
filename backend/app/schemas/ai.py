@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class AiJobParams(BaseModel):
     """Tham số yêu cầu sinh quiz từ AI (FR-AIGEN-02)."""
 
-    num_questions: int = Field(default=5, ge=5, le=20, description="Số lượng câu hỏi (5-20)")
+    num_questions: int = Field(default=5, ge=5, le=15, description="Số lượng câu hỏi (5-15)")
     difficulty: Literal["easy", "medium", "hard"] = Field(
         default="medium", description="Độ khó câu hỏi"
     )

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../services/apiClient';
@@ -41,16 +41,18 @@ export const QuizEditorPage: React.FC = () => {
   const [deletedQuestionIds, setDeletedQuestionIds] = useState<string[]>([]);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [activeTab, setActiveTab] = useState<number>(0);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null
   );
 
   // Load Quiz nếu đang sửa
-  const { data: quizData, isLoading } = useQuery<components['schemas']['QuizDetailResponse']>({
+  const { data: quizData, isLoading, error: loadError } = useQuery<components['schemas']['QuizDetailResponse']>({
     queryKey: ['quiz', id],
     queryFn: () => apiRequest<components['schemas']['QuizDetailResponse']>(`/api/v1/quizzes/${id}`),
     enabled: !isNew,
+    retry: false,
   });
 
   useEffect(() => {
@@ -121,6 +123,19 @@ export const QuizEditorPage: React.FC = () => {
             { content: 'Đúng', is_correct: true },
             { content: 'Sai', is_correct: false },
           ];
+        } else if (updates.type === 'single' && q.type === 'multiple') {
+          // Thu gọn về duy nhất 1 đáp án đúng đầu tiên (BUG-V3-09)
+          let keptOne = false;
+          updated.options = q.options.map((opt) => {
+            if (opt.is_correct && !keptOne) {
+              keptOne = true;
+              return opt;
+            }
+            return { ...opt, is_correct: false };
+          });
+          if (!keptOne && updated.options.length > 0) {
+            updated.options[0] = { ...updated.options[0], is_correct: true };
+          }
         }
         return updated;
       })
@@ -186,13 +201,39 @@ export const QuizEditorPage: React.FC = () => {
   };
 
   const handleSaveQuiz = async (publish: boolean = false) => {
-    if (isSaving) return;
+    if (savingRef.current || isSaving) return;
     setFeedbackMsg(null);
     if (!title.trim()) {
       setFeedbackMsg({ type: 'error', text: 'Vui lòng nhập tiêu đề cho bộ Quiz.' });
       return;
     }
+    if (publish && questions.length < 3) {
+      setFeedbackMsg({
+        type: 'error',
+        text: 'Cần tối thiểu 3 câu hỏi để xuất bản bộ Quiz.',
+      });
+      return;
+    }
+    for (let i = 0; i < questions.length; i++) {
+      if (!questions[i].content.trim()) {
+        setFeedbackMsg({
+          type: 'error',
+          text: `Câu hỏi số ${i + 1} đang để trống nội dung.`,
+        });
+        setActiveTab(i);
+        return;
+      }
+      if (!questions[i].options.some((o) => o.is_correct)) {
+        setFeedbackMsg({
+          type: 'error',
+          text: `Câu hỏi số ${i + 1} cần ít nhất 1 đáp án đúng.`,
+        });
+        setActiveTab(i);
+        return;
+      }
+    }
 
+    savingRef.current = true;
     setIsSaving(true);
     try {
       let targetQuizId = id;
@@ -284,6 +325,7 @@ export const QuizEditorPage: React.FC = () => {
         text: err?.message || 'Có lỗi xảy ra khi lưu hoặc xuất bản bộ Quiz.',
       });
     } finally {
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
@@ -334,6 +376,26 @@ export const QuizEditorPage: React.FC = () => {
     );
   }
 
+  if (!isNew && loadError) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-6">
+        <div className="max-w-md w-full bg-slate-900 border border-red-500/30 rounded-2xl p-8 text-center space-y-4">
+          <AlertCircle className="w-12 h-12 text-red-400 mx-auto" />
+          <h1 className="text-xl font-bold text-red-300">Không tìm thấy bộ Quiz</h1>
+          <p className="text-sm text-slate-400">
+            Bộ Quiz không tồn tại, đã bị xóa hoặc bạn không có quyền chỉnh sửa.
+          </p>
+          <Link
+            to="/quizzes"
+            className="inline-flex items-center justify-center w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition"
+          >
+            Quay lại danh sách Quiz
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col overflow-x-hidden">
       {/* Top Navbar */}
@@ -342,12 +404,17 @@ export const QuizEditorPage: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <Link
               to="/quizzes"
+              aria-label="Quay lại danh sách quiz"
+              title="Quay lại danh sách quiz"
               className="flex-shrink-0 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <div className="min-w-0 flex-1">
               <input
+                id="quiz-title-input"
+                name="title"
+                aria-label="Tiêu đề bộ Quiz"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}

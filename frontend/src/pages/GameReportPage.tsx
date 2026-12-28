@@ -29,6 +29,14 @@ interface TopicStat {
   mastery_level: string
 }
 
+interface QuestionOptionStat {
+  id: string
+  label: string
+  content: string
+  count: number
+  is_correct: boolean
+}
+
 interface QuestionStat {
   question_index?: number
   q_index?: number
@@ -38,6 +46,8 @@ interface QuestionStat {
   correct_percentage?: number
   accuracy_rate?: number
   option_distribution?: Record<string, number>
+  options?: QuestionOptionStat[]
+  correct_option_ids?: string[]
 }
 
 interface PersonalFeedback {
@@ -637,13 +647,44 @@ export const GameReportPage: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Phân bố lựa chọn */}
-                      {q.option_distribution && (
+                      {/* Phân bố lựa chọn (ưu tiên mảng options có thứ tự chuẩn từ backend) */}
+                      {Array.isArray(q.options) && q.options.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-800/60">
+                          {q.options.map((optItem, optIdx) => {
+                            const isCorrectOpt = Boolean(optItem.is_correct)
+                            const displayLabel = optItem.content
+                              ? `${optItem.label}. ${optItem.content}`
+                              : `Đáp án ${optItem.label}`
+                            return (
+                              <div
+                                key={optItem.id || optIdx}
+                                className={`border px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs ${
+                                  isCorrectOpt
+                                    ? 'bg-emerald-500/15 border-emerald-500/40'
+                                    : 'bg-slate-900/80 border-slate-800'
+                                }`}
+                              >
+                                <span
+                                  className={`font-medium truncate ${
+                                    isCorrectOpt ? 'text-emerald-400 font-semibold' : 'text-slate-300'
+                                  }`}
+                                  title={displayLabel}
+                                >
+                                  {displayLabel}
+                                </span>
+                                <span className={`font-bold shrink-0 ${isCorrectOpt ? 'text-emerald-400' : 'text-slate-200'}`}>
+                                  {optItem.count} lượt
+                                </span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      ) : q.option_distribution ? (
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800/60">
                           {Object.entries(q.option_distribution).map(([opt, count], optIdx) => {
                             const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(opt);
                             const label = isUuid ? `Đáp án ${String.fromCharCode(65 + optIdx)}` : opt;
-                            const correctIds = (q as { correct_option_ids?: string[] }).correct_option_ids;
+                            const correctIds = q.correct_option_ids;
                             const isCorrectOpt = Array.isArray(correctIds)
                               ? correctIds.includes(opt)
                               : correctPct === 100 && count > 0;
@@ -671,7 +712,7 @@ export const GameReportPage: React.FC = () => {
                             );
                           })}
                         </div>
-                      )}
+                      ) : null}
                     </div>
                   )
                 })}

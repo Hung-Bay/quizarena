@@ -22,6 +22,14 @@ from sqlalchemy.orm import selectinload
 from app.models.game import GameSession, PlayerAnswer
 
 
+class QuestionOptionStat(TypedDict):
+    id: str
+    label: str
+    content: str
+    count: int
+    is_correct: bool
+
+
 class QuestionStat(TypedDict):
     question_id: str
     q_index: int
@@ -35,6 +43,8 @@ class QuestionStat(TypedDict):
     correct_percentage: float
     average_response_ms: float
     option_distribution: dict[str, int]
+    options: list[QuestionOptionStat]
+    correct_option_ids: list[str]
 
 
 class TopicStat(TypedDict):
@@ -77,8 +87,13 @@ async def aggregate_game_statistics(
     snapshot = game.quiz_snapshot or {}
     questions_list = snapshot.get("questions", [])
 
-    players = game.players or []
-    answers = game.answers or []
+    players = [
+        p
+        for p in (game.players or [])
+        if not getattr(p, "is_kicked", False) and (p.final_rank is None or p.final_rank >= 0)
+    ]
+    active_player_ids = {p.id for p in players}
+    answers = [a for a in (game.answers or []) if a.player_id in active_player_ids]
 
     total_players = len(players)
     total_questions = len(questions_list)
@@ -109,14 +124,36 @@ async def aggregate_game_statistics(
         q_accuracy = round(q_correct / q_total, 4) if q_total > 0 else 0.0
         q_avg_ms = round(sum(a.response_ms for a in q_answers) / q_total, 2) if q_total > 0 else 0.0
 
-        # Phân bổ lựa chọn
+        # Phân bổ lựa chọn theo đúng thứ tự đáp án trong snapshot (tránh JSONB sort UUID)
+        raw_options = list(q.get("options", []))
+        sorted_options = sorted(
+            raw_options,
+            key=lambda o: o.get("position", 0) if o.get("position") is not None else 0,
+        )
         option_dist: dict[str, int] = {}
-        for opt in q.get("options", []):
+        for opt in sorted_options:
             option_dist[str(opt.get("id"))] = 0
         for a in q_answers:
             for opt_id in a.option_ids:
                 opt_str = str(opt_id)
                 option_dist[opt_str] = option_dist.get(opt_str, 0) + 1
+
+        options_meta: list[QuestionOptionStat] = []
+        correct_option_ids: list[str] = []
+        for opt_idx, opt in enumerate(sorted_options):
+            oid = str(opt.get("id"))
+            is_corr = bool(opt.get("is_correct", False))
+            if is_corr:
+                correct_option_ids.append(oid)
+            options_meta.append(
+                {
+                    "id": oid,
+                    "label": chr(65 + opt_idx),
+                    "content": str(opt.get("content", "")),
+                    "count": option_dist.get(oid, 0),
+                    "is_correct": is_corr,
+                }
+            )
 
         question_stats_list.append(
             {
@@ -132,6 +169,8 @@ async def aggregate_game_statistics(
                 "correct_percentage": q_accuracy,
                 "average_response_ms": q_avg_ms,
                 "option_distribution": option_dist,
+                "options": options_meta,
+                "correct_option_ids": correct_option_ids,
             }
         )
 
