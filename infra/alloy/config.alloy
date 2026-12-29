@@ -14,7 +14,7 @@ loki.source.file "docker" {
   forward_to = [loki.process.docker.receiver]
 }
 
-loki.process.docker {
+loki.process "docker" {
   // 1. Giải mã định dạng JSON của Docker log container
   stage.json {
     expressions = {
