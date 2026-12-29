@@ -54,15 +54,55 @@ async def send_game_report_email(
     final_rank: int,
     total_players: int,
     game_id: str,
+    evaluation: str = "",
+    advice_for_learner: str = "",
+    weak_topics: list[str] | None = None,
+    language: str = "vi",
 ) -> None:
-    """Gửi email tóm tắt kết quả trận đấu cho người dùng đã bật email_report_enabled."""
-    subject = f"[QuizArena] Báo cáo kết quả trận đấu: {quiz_title}"
-    body = (
-        f"Xin chào {nickname},\n\n"
-        f'Trận đấu "{quiz_title}" đã kết thúc! Dưới đây là kết quả của bạn:\n'
-        f"- Hạng: #{final_rank} / {total_players}\n"
-        f"- Tổng điểm: {final_score}\n\n"
-        f"Xem báo cáo chi tiết tại: https://requiz.io.vn/games/{game_id}/report\n\n"
-        f"Trân trọng,\nQuizArena"
-    )
+    """Gửi email tóm tắt kết quả trận đấu kèm nhận xét thực tế (không gửi link)."""
+    _ = game_id
+    topics_list = [t.strip() for t in (weak_topics or []) if t and t.strip()]
+
+    if language == "en":
+        subject = f"[QuizArena] Match Report: {quiz_title}"
+        lines = [
+            f"Hi {nickname},",
+            "",
+            f'The match "{quiz_title}" has ended! Here is your result:',
+        ]
+        if final_rank > 0:
+            lines.append(f"- Rank: #{final_rank} / {total_players}")
+            lines.append(f"- Total score: {final_score}")
+        else:
+            lines.append(f"- Total players: {total_players}")
+        if evaluation:
+            lines.extend(["", f"Overall Evaluation: {evaluation}"])
+        if advice_for_learner:
+            lines.extend(["", "Review Advice For You:", advice_for_learner])
+        if topics_list:
+            lines.extend(["", "Topics to review:"])
+            lines.extend(f"- {t}" for t in topics_list)
+        lines.extend(["", "Best regards,", "QuizArena"])
+    else:
+        subject = f"[QuizArena] Báo cáo kết quả trận đấu: {quiz_title}"
+        lines = [
+            f"Xin chào {nickname},",
+            "",
+            f'Trận đấu "{quiz_title}" đã kết thúc! Dưới đây là kết quả của bạn:',
+        ]
+        if final_rank > 0:
+            lines.append(f"- Hạng: #{final_rank} / {total_players}")
+            lines.append(f"- Tổng điểm: {final_score}")
+        else:
+            lines.append(f"- Tổng số người chơi: {total_players}")
+        if evaluation:
+            lines.extend(["", f"Đánh giá chung: {evaluation}"])
+        if advice_for_learner:
+            lines.extend(["", "Lời khuyên ôn tập dành cho bạn:", advice_for_learner])
+        if topics_list:
+            lines.extend(["", "Các chủ đề cần lưu ý:"])
+            lines.extend(f"- {t}" for t in topics_list)
+        lines.extend(["", "Trân trọng,", "QuizArena"])
+
+    body = "\n".join(lines)
     await asyncio.to_thread(_send_smtp_sync, to_email, subject, body)

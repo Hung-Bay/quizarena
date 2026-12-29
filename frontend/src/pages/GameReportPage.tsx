@@ -16,7 +16,6 @@ import {
   HelpCircle,
   Sparkles,
   BarChart3,
-  TrendingUp,
 } from 'lucide-react'
 import { apiRequest } from '../services/apiClient'
 import { SafeMarkdown } from '../components/SafeMarkdown'
@@ -141,7 +140,7 @@ export const GameReportPage: React.FC = () => {
       <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6">
         <RefreshCw className="w-10 h-10 text-indigo-400 animate-spin mb-4" />
         <h2 className="text-xl font-bold">Đang tổng hợp báo cáo trận đấu...</h2>
-        <p className="text-sm text-slate-400 mt-2">Hệ thống đang đối soát dữ liệu và phân tích chỉ số học tập.</p>
+        <p className="text-sm text-slate-400 mt-2">Hệ thống đang đối soát dữ liệu và phân tích chỉ số trận đấu.</p>
       </div>
     )
   }
@@ -248,7 +247,7 @@ export const GameReportPage: React.FC = () => {
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div className="text-sm">
               <span className="font-bold">Chế độ phân tích dự phòng (Degraded): </span>
-              Cổng AI Gemini tạm thời bận hoặc gặp lỗi mạng. Toàn bộ số liệu thống kê lớp học, câu hỏi, phân bố lựa chọn và điểm số vẫn chính xác tuyệt đối 100%.
+              Cổng AI Gemini tạm thời bận hoặc gặp lỗi mạng. Toàn bộ số liệu thống kê trận đấu, câu hỏi, phân bố lựa chọn và điểm số vẫn chính xác tuyệt đối 100%.
             </div>
           </div>
         </div>
@@ -299,7 +298,7 @@ export const GameReportPage: React.FC = () => {
                     Chào, {report.personal_feedback.nickname}!
                   </h2>
                   <p className="text-sm text-slate-400 mt-1">
-                    {report.personal_feedback.encouragement || report.personal_feedback.evaluation || 'Hoàn thành bài thi!'}
+                    {report.personal_feedback.encouragement || report.personal_feedback.evaluation || 'Hoàn thành trận đấu!'}
                   </p>
                 </div>
 
@@ -416,7 +415,7 @@ export const GameReportPage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 2: BÁO CÁO TOÀN TRẬN / CHO GIẢNG VIÊN */}
+        {/* TAB 2: BÁO CÁO TOÀN TRẬN */}
         {(!hasPersonal || activeTab === 'overview') && (
           <div className="space-y-6">
             {/* 4 Cards Thống Kê Tổng Quan */}
@@ -482,7 +481,7 @@ export const GameReportPage: React.FC = () => {
                 <div className="bg-emerald-950/20 border border-emerald-500/20 rounded-2xl p-4">
                   <h4 className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5 mb-3">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    Điểm Mạnh Của Lớp
+                    Điểm Mạnh Của Người Chơi
                   </h4>
                   {report.strengths && report.strengths.length > 0 ? (
                     <ul className="space-y-2 text-xs text-slate-300">
@@ -527,21 +526,10 @@ export const GameReportPage: React.FC = () => {
                       })}
                     </ul>
                   ) : (
-                    <p className="text-xs text-slate-500">Lớp học không có điểm yếu nghiêm trọng.</p>
+                    <p className="text-xs text-slate-500">Không có điểm yếu nghiêm trọng nào được ghi nhận.</p>
                   )}
                 </div>
               </div>
-
-              {/* Lời khuyên cho Giảng viên */}
-              {report.advice_for_host && (
-                <div className="bg-indigo-950/30 border border-indigo-500/30 rounded-2xl p-4">
-                  <h4 className="text-sm font-semibold text-indigo-300 flex items-center gap-1.5 mb-2">
-                    <TrendingUp className="w-4 h-4 text-indigo-400" />
-                    Đề Xuất Hướng Dẫn Tiếp Theo Cho Giảng Viên
-                  </h4>
-                  <SafeMarkdown content={report.advice_for_host} className="text-xs text-slate-300" />
-                </div>
-              )}
             </div>
 
             {/* Phân Tích Mức Độ Thành Thạo Theo Chủ Đề */}

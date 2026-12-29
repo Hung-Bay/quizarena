@@ -24,6 +24,9 @@ export const SettingsPage: React.FC = () => {
   const [emailReport, setEmailReport] = useState<boolean>(
     Boolean((user as { email_report_enabled?: boolean } | null)?.email_report_enabled),
   );
+  const [reportLanguage, setReportLanguage] = useState<'vi' | 'en'>(
+    (user as { report_language?: string } | null)?.report_language === 'en' ? 'en' : 'vi',
+  );
   const [isSavingPref, setIsSavingPref] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -41,21 +44,57 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ email_report_enabled?: boolean }>('/api/v1/auth/me')
+    apiRequest<{ email_report_enabled?: boolean; report_language?: string }>('/api/v1/auth/me')
       .then((me) => {
-        if (active && typeof me?.email_report_enabled === 'boolean') {
+        if (!active) return;
+        if (typeof me?.email_report_enabled === 'boolean') {
           setEmailReport(me.email_report_enabled);
+        }
+        if (me?.report_language === 'en' || me?.report_language === 'vi') {
+          setReportLanguage(me.report_language);
         }
       })
       .catch(() => {
         if (active && user) {
           setEmailReport(Boolean((user as { email_report_enabled?: boolean }).email_report_enabled));
+          setReportLanguage(
+            (user as { report_language?: string }).report_language === 'en' ? 'en' : 'vi',
+          );
         }
       });
     return () => {
       active = false;
     };
   }, [user]);
+
+  const handleChangeReportLanguage = async (nextLang: 'vi' | 'en') => {
+    if (nextLang === reportLanguage) return;
+    const prevLang = reportLanguage;
+    setReportLanguage(nextLang);
+    setIsSavingPref(true);
+    setFeedback(null);
+    try {
+      await apiRequest('/api/v1/auth/me/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ report_language: nextLang }),
+      });
+      setFeedback({
+        type: 'success',
+        text:
+          nextLang === 'en'
+            ? 'Đã chuyển ngôn ngữ đánh giá trong báo cáo AI sang Tiếng Anh (English).'
+            : 'Đã chuyển ngôn ngữ đánh giá trong báo cáo AI sang Tiếng Việt.',
+      });
+    } catch (err: unknown) {
+      setReportLanguage(prevLang);
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Không thể lưu cài đặt. Vui lòng thử lại.',
+      });
+    } finally {
+      setIsSavingPref(false);
+    }
+  };
 
   const handleToggleEmailReport = async () => {
     const nextValue = !emailReport;
@@ -287,6 +326,50 @@ export const SettingsPage: React.FC = () => {
                 }`}
               />
             </button>
+          </div>
+
+          <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center">
+                <Globe className="w-5 h-5 text-indigo-400" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Ngôn ngữ đánh giá trong báo cáo AI
+                </p>
+                <p className="text-xs text-slate-400">
+                  {reportLanguage === 'en'
+                    ? 'Đánh giá AI và email báo cáo sẽ dùng Tiếng Anh (English).'
+                    : 'Đánh giá AI và email báo cáo sẽ dùng Tiếng Việt.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isSavingPref}
+                onClick={() => handleChangeReportLanguage('vi')}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition disabled:opacity-50 ${
+                  reportLanguage === 'vi'
+                    ? 'bg-indigo-500/15 border-indigo-500 text-indigo-300'
+                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                Tiếng Việt
+              </button>
+              <button
+                type="button"
+                disabled={isSavingPref}
+                onClick={() => handleChangeReportLanguage('en')}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition disabled:opacity-50 ${
+                  reportLanguage === 'en'
+                    ? 'bg-indigo-500/15 border-indigo-500 text-indigo-300'
+                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600'
+                }`}
+              >
+                English
+              </button>
+            </div>
           </div>
         </section>
 

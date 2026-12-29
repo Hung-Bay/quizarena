@@ -2,6 +2,7 @@
 
 import re
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -44,10 +45,12 @@ class UserOut(BaseModel):
     display_name: str
     roles: list[str]
     email_report_enabled: bool = False
+    report_language: str = "vi"
 
 
 class UpdatePreferencesRequest(BaseModel):
-    email_report_enabled: bool
+    email_report_enabled: bool | None = None
+    report_language: Literal["vi", "en"] | None = None
 
 
 class TokenResponse(BaseModel):

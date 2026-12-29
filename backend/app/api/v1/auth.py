@@ -260,6 +260,7 @@ async def me(
         display_name=current_user.display_name,
         roles=roles,
         email_report_enabled=bool(current_user.email_report_enabled),
+        report_language=current_user.report_language or "vi",
     )
 
 
@@ -269,7 +270,10 @@ async def update_preferences(
     session: Session,
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> UserOut:
-    current_user.email_report_enabled = body.email_report_enabled
+    if body.email_report_enabled is not None:
+        current_user.email_report_enabled = body.email_report_enabled
+    if body.report_language is not None:
+        current_user.report_language = body.report_language
     await session.commit()
     await session.refresh(current_user)
     roles = await users.get_roles(session, current_user.id)
@@ -279,6 +283,7 @@ async def update_preferences(
         display_name=current_user.display_name,
         roles=roles,
         email_report_enabled=bool(current_user.email_report_enabled),
+        report_language=current_user.report_language or "vi",
     )
 
 
