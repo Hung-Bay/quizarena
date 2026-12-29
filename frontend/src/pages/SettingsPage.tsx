@@ -337,7 +337,7 @@ export const SettingsPage: React.FC = () => {
                 <p className="text-sm font-semibold text-white">
                   Ngôn ngữ đánh giá trong báo cáo AI
                 </p>
-                <p className="text-xs text-slate-400">
+                <p key={reportLanguage} className="text-xs text-slate-400">
                   {reportLanguage === 'en'
                     ? 'Đánh giá AI và email báo cáo sẽ dùng Tiếng Anh (English).'
                     : 'Đánh giá AI và email báo cáo sẽ dùng Tiếng Việt.'}
