@@ -214,9 +214,7 @@ async def generate_and_save_game_report(
                 "(Detailed AI analysis is temporarily unavailable)."
             )
             advice_host = ""
-            advice_learner = (
-                "Review the questions you missed and compare with the correct answers to improve next match."
-            )
+            advice_learner = "Review the questions you missed and compare with the correct answers to improve next match."
         else:
             summary = (
                 f"Trận đấu đã kết thúc với {stats.get('total_players', 0)} người chơi. "
@@ -224,9 +222,7 @@ async def generate_and_save_game_report(
                 "(Phân tích chi tiết của AI đang tạm thời không khả dụng)."
             )
             advice_host = ""
-            advice_learner = (
-                "Hãy rà soát lại các câu hỏi đã trả lời sai và đối chiếu với đáp án đúng để cải thiện ở trận sau."
-            )
+            advice_learner = "Hãy rà soát lại các câu hỏi đã trả lời sai và đối chiếu với đáp án đúng để cải thiện ở trận sau."
 
         # Xây dựng strengths/weaknesses cơ bản từ thống kê thuần
         for t in stats.get("topic_stats", []):
