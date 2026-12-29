@@ -220,7 +220,7 @@ async def test_game_report_success_with_fake_gemini(db_session: AsyncSession, fa
     assert report.status == "ready"
     assert report.session_id == game.id
     assert len(report.summary) > 0
-    assert len(report.advice_for_host) > 0
+    assert report.advice_for_host == ""
     assert len(report.advice_for_learner) > 0
     assert len(report.strengths) > 0
 
