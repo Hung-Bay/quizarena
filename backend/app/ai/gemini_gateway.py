@@ -10,6 +10,7 @@ Tuân thủ nghiêm ngặt quy định kiến trúc ADR-002:
 
 import asyncio
 import logging
+import random
 import re
 from functools import partial
 from typing import Any
@@ -31,6 +32,18 @@ from app.ai.schemas import (
 from app.core.config import Settings, get_settings
 
 log = logging.getLogger("app.ai.gemini_gateway")
+
+
+def _shuffle_question_options(question: QuestionDraft) -> None:
+    """Trộn ngẫu nhiên thứ tự phương án để tránh đáp án đúng luôn nằm ở vị trí A."""
+    if question.type != "true_false" and len(question.options) > 1:
+        random.shuffle(question.options)
+
+
+def _shuffle_draft_options(draft: QuizDraft) -> None:
+    """Trộn ngẫu nhiên phương án của tất cả câu hỏi trong bản nháp AI."""
+    for q in draft.questions:
+        _shuffle_question_options(q)
 
 
 def _build_system_instruction() -> str:
@@ -290,6 +303,7 @@ class GeminiGateway(GeminiGatewayProtocol):
                 raw_text = res.text or ""
                 try:
                     draft = QuizDraft.model_validate_json(raw_text)
+                    _shuffle_draft_options(draft)
                 except Exception as parse_err:
                     raise GeminiGatewayError(
                         f"Gemini trả về JSON không khớp schema QuizDraft: {parse_err}"
@@ -391,6 +405,7 @@ class GeminiGateway(GeminiGatewayProtocol):
                 file_raw_text = res.text or ""
                 try:
                     draft = QuizDraft.model_validate_json(file_raw_text)
+                    _shuffle_draft_options(draft)
                 except Exception as parse_err:
                     raise GeminiGatewayError(
                         f"Gemini trả về JSON không khớp schema QuizDraft: {parse_err}"
@@ -506,7 +521,9 @@ class GeminiGateway(GeminiGatewayProtocol):
                     timeout=self.timeout_seconds,
                 )
                 raw_text = res.text or ""
-                return QuestionDraft.model_validate_json(raw_text)
+                question = QuestionDraft.model_validate_json(raw_text)
+                _shuffle_question_options(question)
+                return question
             except TimeoutError as te:
                 if (
                     attempt < self.max_retries
