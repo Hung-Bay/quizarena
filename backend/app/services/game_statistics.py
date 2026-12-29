@@ -65,6 +65,13 @@ def calculate_mastery(accuracy: float) -> str:
     return "needs_focus"
 
 
+def resolve_question_topic(q: dict[str, Any], q_index: int) -> str:
+    """Trả về chủ đề kiến thức (topic) của câu hỏi, không lấy nội dung câu hỏi làm chủ đề."""
+    _ = q_index
+    raw_topic = str(q.get("topic") or "").strip()
+    return raw_topic or "Chung"
+
+
 async def aggregate_game_statistics(
     session: AsyncSession,
     session_id: uuid.UUID,
@@ -162,7 +169,7 @@ async def aggregate_game_statistics(
                 "question_index": idx - 1,
                 "content": q.get("content", ""),
                 "question_text": q.get("content", ""),
-                "topic": q.get("topic") or "Chung",
+                "topic": resolve_question_topic(q, idx),
                 "total_answers": q_total,
                 "correct_answers": q_correct,
                 "accuracy_rate": q_accuracy,
@@ -188,7 +195,13 @@ async def aggregate_game_statistics(
         t_total = data["total_answers"]
         t_correct = data["correct_answers"]
         t_acc = round(t_correct / t_total, 4) if t_total > 0 else 0.0
-        q_count = len([q for q in questions_list if (q.get("topic") or "Chung") == topic_name])
+        q_count = len(
+            [
+                q
+                for q_i, q in enumerate(questions_list, start=1)
+                if resolve_question_topic(q, q_i) == topic_name
+            ]
+        )
         topic_stats_list.append(
             {
                 "topic": topic_name,

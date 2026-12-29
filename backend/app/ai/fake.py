@@ -324,33 +324,62 @@ class FakeGemini(GeminiGatewayProtocol):
                     strengths.append(
                         TopicAnalysis(
                             topic=top_name,
-                            analysis=f"Học viên thể hiện hiểu biết tốt về {top_name} với tỉ lệ đúng {acc * 100:.0f}%.",
+                            analysis=f"Người chơi thể hiện hiểu biết tốt về {top_name} với tỉ lệ đúng {acc * 100:.0f}%.",
                         )
                     )
                 else:
                     weaknesses.append(
                         TopicAnalysis(
                             topic=top_name,
-                            analysis=f"Chủ đề {top_name} có tỉ lệ trả lời sai cao ({(1 - acc) * 100:.0f}%), cần củng cố.",
+                            analysis=f"Chủ đề {top_name} có tỉ lệ trả lời sai cao ({(1 - acc) * 100:.0f}%), cần xem lại.",
                         )
                     )
 
-            draft = GameReportDraft(
-                summary=(
-                    f"Trận đấu hoàn tất với {stats.get('total_players', 0)} người chơi. "
-                    f"Tỉ lệ đúng trung bình đạt {stats.get('overall_accuracy', 0.0) * 100:.1f}%."
-                ),
-                strengths=strengths,
-                weaknesses=weaknesses,
-                advice_for_host=(
-                    "Giảng viên nên dành thời gian giải thích kỹ các câu hỏi khó "
-                    "và hệ thống hóa lại các chủ đề học viên hay nhầm lẫn."
-                ),
-                advice_for_learner=(
-                    "Học viên cần tự ôn lại các khái niệm trong chủ đề có tỉ lệ đúng thấp "
-                    "và xem lại giải thích đáp án chi tiết."
-                ),
-            )
+            report_lang = stats.get("report_language", "vi")
+            if report_lang == "en":
+                strengths = [
+                    TopicAnalysis(
+                        topic=t.get("topic", "General"),
+                        analysis=f"Players showed solid understanding of {t.get('topic', 'General')} with {t.get('accuracy_rate', 0.0) * 100:.0f}% accuracy.",
+                    )
+                    for t in topic_stats
+                    if t.get("accuracy_rate", 0.0) >= 0.5
+                ]
+                weaknesses = [
+                    TopicAnalysis(
+                        topic=t.get("topic", "General"),
+                        analysis=f"Topic {t.get('topic', 'General')} had a high miss rate ({(1 - t.get('accuracy_rate', 0.0)) * 100:.0f}%), worth reviewing.",
+                    )
+                    for t in topic_stats
+                    if t.get("accuracy_rate", 0.0) < 0.5
+                ]
+                draft = GameReportDraft(
+                    summary=(
+                        f"Match finished with {stats.get('total_players', 0)} player(s). "
+                        f"Average accuracy reached {stats.get('overall_accuracy', 0.0) * 100:.1f}%."
+                    ),
+                    strengths=strengths,
+                    weaknesses=weaknesses,
+                    advice_for_host="",
+                    advice_for_learner=(
+                        "Review the questions you missed and revisit the topics with lower accuracy "
+                        "to improve your score in the next match."
+                    ),
+                )
+            else:
+                draft = GameReportDraft(
+                    summary=(
+                        f"Trận đấu hoàn tất với {stats.get('total_players', 0)} người chơi. "
+                        f"Tỉ lệ đúng trung bình đạt {stats.get('overall_accuracy', 0.0) * 100:.1f}%."
+                    ),
+                    strengths=strengths,
+                    weaknesses=weaknesses,
+                    advice_for_host="",
+                    advice_for_learner=(
+                        "Người chơi hãy xem lại các câu trả lời sai và những chủ đề có tỉ lệ đúng thấp "
+                        "để cải thiện điểm số trong trận tiếp theo."
+                    ),
+                )
 
         return GeneratedReportResponse(
             draft=draft,

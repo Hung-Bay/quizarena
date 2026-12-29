@@ -24,7 +24,8 @@ from app.ai.schemas import GameReportDraft
 from app.models.ai import AiJob
 from app.models.game import GamePlayer, GameSession, PlayerAnswer
 from app.models.report import GameReport
-from app.services.game_statistics import aggregate_game_statistics
+from app.models.user import User
+from app.services.game_statistics import aggregate_game_statistics, resolve_question_topic
 from app.services.gemini_rate_limiter import acquire_gemini_permit
 
 log = logging.getLogger("app.services.report_service")
@@ -80,7 +81,7 @@ def validate_and_sanitize_report(
                 sanitized_strengths.append(
                     {
                         "topic": t["topic"],
-                        "analysis": f"Học viên nắm vững kiến thức chủ đề {t['topic']}.",
+                        "analysis": f"Người chơi nắm vững kiến thức chủ đề {t['topic']}.",
                         "accuracy_rate": t["accuracy_rate"],
                         "mastery_level": t["mastery_level"],
                     }
@@ -126,6 +127,16 @@ async def generate_and_save_game_report(
     game = (await session.execute(stmt_game)).scalar_one_or_none()
     if not game:
         raise ValueError(f"GameSession {session_id} không tồn tại")
+
+    # Xác định ngôn ngữ báo cáo AI theo tùy chọn của host (mặc định 'vi')
+    report_language = "vi"
+    if game.host_id:
+        host_user = (
+            await session.execute(select(User).where(User.id == game.host_id))
+        ).scalar_one_or_none()
+        if host_user and host_user.report_language in ("vi", "en"):
+            report_language = host_user.report_language
+    stats["report_language"] = report_language
 
     # Kiểm tra xem đã có báo cáo trong DB chưa
     stmt = select(GameReport).where(GameReport.session_id == session_id)
@@ -196,16 +207,22 @@ async def generate_and_save_game_report(
         job.error = str(exc)
 
         # Cung cấp nội dung mặc định khi degraded
-        summary = (
-            f"Trận đấu đã kết thúc với {stats.get('total_players', 0)} người tham gia. "
-            f"Tỉ lệ trả lời đúng trung bình đạt {stats.get('overall_accuracy', 0.0) * 100:.1f}%. "
-            "(Phân tích chi tiết của AI đang tạm thời không khả dụng)."
-        )
-        advice_host = (
-            "Vui lòng tham khảo bảng phân bổ đáp án và các câu hỏi khó nhất trong mục thống kê "
-            "để hướng dẫn thêm cho học viên."
-        )
-        advice_learner = "Hãy rà soát lại các câu hỏi đã trả lời sai và đối chiếu với đáp án đúng để củng cố kiến thức."
+        if report_language == "en":
+            summary = (
+                f"Match ended with {stats.get('total_players', 0)} player(s). "
+                f"Average accuracy reached {stats.get('overall_accuracy', 0.0) * 100:.1f}%. "
+                "(Detailed AI analysis is temporarily unavailable)."
+            )
+            advice_host = ""
+            advice_learner = "Review the questions you missed and compare with the correct answers to improve next match."
+        else:
+            summary = (
+                f"Trận đấu đã kết thúc với {stats.get('total_players', 0)} người chơi. "
+                f"Tỉ lệ trả lời đúng trung bình đạt {stats.get('overall_accuracy', 0.0) * 100:.1f}%. "
+                "(Phân tích chi tiết của AI đang tạm thời không khả dụng)."
+            )
+            advice_host = ""
+            advice_learner = "Hãy rà soát lại các câu hỏi đã trả lời sai và đối chiếu với đáp án đúng để cải thiện ở trận sau."
 
         # Xây dựng strengths/weaknesses cơ bản từ thống kê thuần
         for t in stats.get("topic_stats", []):
@@ -276,6 +293,8 @@ async def get_player_personal_feedback(
     report: GameReport,
     session_id: uuid.UUID,
     player_id: uuid.UUID,
+    *,
+    language: str = "vi",
 ) -> dict[str, Any]:
     """Tạo nhận xét cá nhân cho người chơi với 0 lần gọi AI (FR-AIRPT-04, RP-6).
 
@@ -309,7 +328,7 @@ async def get_player_personal_feedback(
     stmt_game = select(GameSession).where(GameSession.id == session_id)
     game = (await session.execute(stmt_game)).scalar_one_or_none()
     questions_list = (game.quiz_snapshot or {}).get("questions", []) if game else []
-    question_map = {str(q.get("id")): q for q in questions_list}
+    question_map = {str(q.get("id")): (idx, q) for idx, q in enumerate(questions_list, start=1)}
 
     # Gom các chủ đề mà người chơi trả lời sai
     wrong_topics: set[str] = set()
@@ -317,9 +336,10 @@ async def get_player_personal_feedback(
 
     for a in answers:
         if not a.is_correct:
-            q_info = question_map.get(str(a.question_id))
-            if q_info:
-                topic = q_info.get("topic") or "Chung"
+            q_entry = question_map.get(str(a.question_id))
+            if q_entry:
+                q_idx, q_info = q_entry
+                topic = resolve_question_topic(q_info, q_idx)
                 wrong_topics.add(topic)
                 wrong_questions.append(
                     {
@@ -332,15 +352,25 @@ async def get_player_personal_feedback(
     # Đánh giá tổng quát cá nhân
     if accuracy >= 0.8:
         performance_level = "excellent"
-        eval_message = "Xuất sắc! Bạn đã nắm rất vững hầu hết các nội dung trọng tâm của bài thi."
+        eval_message = (
+            "Excellent! You have a very strong grasp of most questions in this match."
+            if language == "en"
+            else "Xuất sắc! Bạn đã nắm rất vững hầu hết các câu hỏi trong trận đấu."
+        )
     elif accuracy >= 0.5:
         performance_level = "good"
         eval_message = (
-            "Khá tốt! Bạn đã đạt yêu cầu cơ bản nhưng cần lưu ý thêm một số chủ đề hay nhầm lẫn."
+            "Pretty good! You did well, though a few topics could use a quick review."
+            if language == "en"
+            else "Khá tốt! Bạn đã làm tốt nhưng cần lưu ý thêm một số chủ đề hay nhầm lẫn."
         )
     else:
         performance_level = "needs_improvement"
-        eval_message = "Cần cố gắng thêm! Hãy xem lại các chủ đề trả lời chưa chính xác bên dưới."
+        eval_message = (
+            "Keep practicing! Check the topics you missed below to boost your score next match."
+            if language == "en"
+            else "Cần cố gắng thêm! Hãy xem lại các chủ đề trả lời chưa chính xác bên dưới."
+        )
 
     stmt_count = select(func.count(GamePlayer.id)).where(GamePlayer.session_id == session_id)
     total_participants = (await session.execute(stmt_count)).scalar() or 1

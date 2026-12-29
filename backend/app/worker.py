@@ -437,6 +437,7 @@ async def generate_game_report_task(
     from app.models.game import GamePlayer, GameSession
     from app.models.user import User
     from app.services.email_service import send_game_report_email
+    from app.services.report_service import get_player_personal_feedback
 
     session_factory = ctx["session_factory"]
     redis: Redis = ctx["redis"]
@@ -490,6 +491,17 @@ async def generate_game_report_task(
                                     and u.email not in sent_emails
                                 ):
                                     sent_emails.add(u.email)
+                                    fb: dict[str, Any] = {}
+                                    try:
+                                        fb = await get_player_personal_feedback(
+                                            session,
+                                            report,
+                                            gid_uuid,
+                                            p.id,
+                                            language=u.report_language or "vi",
+                                        )
+                                    except Exception:  # noqa: BLE001
+                                        fb = {}
                                     await send_game_report_email(
                                         u.email,
                                         quiz_title=quiz_title,
@@ -498,6 +510,14 @@ async def generate_game_report_task(
                                         final_rank=int(p.final_rank or 0),
                                         total_players=total_players,
                                         game_id=session_id,
+                                        evaluation=str(fb.get("evaluation") or ""),
+                                        advice_for_learner=str(
+                                            fb.get("learning_advice")
+                                            or report.advice_for_learner
+                                            or ""
+                                        ),
+                                        weak_topics=list(fb.get("weak_topics") or []),
+                                        language=u.report_language or "vi",
                                     )
                         host_user = user_map.get(gs.host_id)
                         if (
@@ -515,6 +535,14 @@ async def generate_game_report_task(
                                 final_rank=0,
                                 total_players=total_players,
                                 game_id=session_id,
+                                evaluation=str(report.summary or ""),
+                                advice_for_learner=str(report.advice_for_learner or ""),
+                                weak_topics=[
+                                    str(w.get("topic", ""))
+                                    for w in (report.weaknesses or [])
+                                    if isinstance(w, dict) and w.get("topic")
+                                ],
+                                language=host_user.report_language or "vi",
                             )
                         log.info(
                             "Đã gửi email báo cáo trận %s tới %d người dùng",
