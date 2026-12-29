@@ -456,6 +456,9 @@ const VI_TO_EN: Record<string, string> = {
   'Bắt đầu sinh câu hỏi': 'Start Generating',
   'Đang sinh câu hỏi...': 'Generating questions...',
   '← Sinh lại từ tệp khác': '← Regenerate from another file',
+  'Ngôn ngữ đánh giá trong báo cáo AI': 'AI Report Language',
+  'Đánh giá AI và email báo cáo sẽ dùng Tiếng Anh (English).': 'AI evaluation and report emails will be in English.',
+  'Đánh giá AI và email báo cáo sẽ dùng Tiếng Việt.': 'AI evaluation and report emails will be in Vietnamese',
 
   // Quiz Editor
   'Lưu nháp': 'Save Draft',
