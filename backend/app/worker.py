@@ -494,7 +494,11 @@ async def generate_game_report_task(
                                     fb: dict[str, Any] = {}
                                     try:
                                         fb = await get_player_personal_feedback(
-                                            session, report, gid_uuid, p.id
+                                            session,
+                                            report,
+                                            gid_uuid,
+                                            p.id,
+                                            language=u.report_language or "vi",
                                         )
                                     except Exception:  # noqa: BLE001
                                         fb = {}

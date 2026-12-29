@@ -297,6 +297,8 @@ async def get_player_personal_feedback(
     report: GameReport,
     session_id: uuid.UUID,
     player_id: uuid.UUID,
+    *,
+    language: str = "vi",
 ) -> dict[str, Any]:
     """Tạo nhận xét cá nhân cho người chơi với 0 lần gọi AI (FR-AIRPT-04, RP-6).
 
@@ -354,15 +356,25 @@ async def get_player_personal_feedback(
     # Đánh giá tổng quát cá nhân
     if accuracy >= 0.8:
         performance_level = "excellent"
-        eval_message = "Xuất sắc! Bạn đã nắm rất vững hầu hết các câu hỏi trong trận đấu."
+        eval_message = (
+            "Excellent! You have a very strong grasp of most questions in this match."
+            if language == "en"
+            else "Xuất sắc! Bạn đã nắm rất vững hầu hết các câu hỏi trong trận đấu."
+        )
     elif accuracy >= 0.5:
         performance_level = "good"
         eval_message = (
-            "Khá tốt! Bạn đã làm tốt nhưng cần lưu ý thêm một số chủ đề hay nhầm lẫn."
+            "Pretty good! You did well, though a few topics could use a quick review."
+            if language == "en"
+            else "Khá tốt! Bạn đã làm tốt nhưng cần lưu ý thêm một số chủ đề hay nhầm lẫn."
         )
     else:
         performance_level = "needs_improvement"
-        eval_message = "Cần cố gắng thêm! Hãy xem lại các chủ đề trả lời chưa chính xác bên dưới."
+        eval_message = (
+            "Keep practicing! Check the topics you missed below to boost your score next match."
+            if language == "en"
+            else "Cần cố gắng thêm! Hãy xem lại các chủ đề trả lời chưa chính xác bên dưới."
+        )
 
     stmt_count = select(func.count(GamePlayer.id)).where(GamePlayer.session_id == session_id)
     total_participants = (await session.execute(stmt_count)).scalar() or 1
