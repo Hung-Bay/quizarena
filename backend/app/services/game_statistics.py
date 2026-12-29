@@ -66,18 +66,10 @@ def calculate_mastery(accuracy: float) -> str:
 
 
 def resolve_question_topic(q: dict[str, Any], q_index: int) -> str:
-    """Trả về chủ đề cụ thể cho câu hỏi, tránh chỉ hiển thị mỗi từ 'Chung'."""
+    """Trả về chủ đề kiến thức (topic) của câu hỏi, không lấy nội dung câu hỏi làm chủ đề."""
+    _ = q_index
     raw_topic = str(q.get("topic") or "").strip()
-    if raw_topic and raw_topic.lower() not in ("chung", "general", "none"):
-        return raw_topic
-    content = str(q.get("content") or "").strip()
-    if content:
-        words = content.split()
-        snippet = " ".join(words[:7])
-        if len(words) > 7:
-            snippet += "..."
-        return f"Câu #{q_index}: {snippet}"
-    return f"Câu #{q_index}"
+    return raw_topic or "Chung"
 
 
 async def aggregate_game_statistics(
