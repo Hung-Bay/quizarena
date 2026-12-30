@@ -91,7 +91,7 @@ export const AdminPage: React.FC = () => {
     queryKey: ["admin", "users", userSearch, userPage],
     queryFn: () =>
       apiRequest<{ items: UserItem[]; total: number }>(
-        `/api/v1/admin/users?limit=${USER_PAGE_SIZE}&offset=${(userPage - 1) * USER_PAGE_SIZE}${userSearch ? `&search=${encodeURIComponent(userSearch)}` : ""}`
+        `/api/v1/admin/users?limit=${USER_PAGE_SIZE}&skip=${(userPage - 1) * USER_PAGE_SIZE}${userSearch ? `&search=${encodeURIComponent(userSearch)}` : ""}`
       ),
     enabled: activeTab === "users",
   });
@@ -108,7 +108,7 @@ export const AdminPage: React.FC = () => {
     queryKey: ["admin", "audit-logs", auditPage],
     queryFn: () =>
       apiRequest<{ items: AuditItem[]; total: number }>(
-        `/api/v1/admin/audit-logs?limit=${AUDIT_PAGE_SIZE}&offset=${(auditPage - 1) * AUDIT_PAGE_SIZE}`
+        `/api/v1/admin/audit-logs?limit=${AUDIT_PAGE_SIZE}&skip=${(auditPage - 1) * AUDIT_PAGE_SIZE}`
       ),
     enabled: activeTab === "audit",
   });
