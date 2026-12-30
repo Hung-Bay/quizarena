@@ -471,7 +471,7 @@ export const AdminPage: React.FC = () => {
                     <tr key={q.id} className="hover:bg-slate-800/30 transition-colors">
                       <td className="px-6 py-4">
                         <div className="font-bold text-white">{q.title}</div>
-                        <div className="text-xs text-slate-500">ID: {q.id}</div>
+                        <div className="text-xs text-slate-500">#{q.id.slice(0, 8)}</div>
                       </td>
                       <td className="px-6 py-4 font-mono">{q.play_count}</td>
                       <td className="px-6 py-4">

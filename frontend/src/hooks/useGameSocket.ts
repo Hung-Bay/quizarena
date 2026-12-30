@@ -447,7 +447,9 @@ export function useGameSocket(
         const rawJson = JSON.parse(event.data);
         const parsed = InboundEnvelopeSchema.safeParse(rawJson);
         if (!parsed.success) {
-          console.warn("[WS] Thông điệp không khớp schema Zod:", rawJson, parsed.error);
+          if (import.meta.env.DEV) {
+            console.warn("[WS] Thông điệp không khớp schema Zod:", rawJson, parsed.error);
+          }
           return;
         }
 
@@ -548,9 +550,11 @@ export function useGameSocket(
               env.data && typeof env.data.retry_after_ms === "number"
                 ? env.data.retry_after_ms
                 : 500;
-            console.warn(
-              `[WS] Server draining. Reconnecting after ${retryAfter}ms...`
-            );
+            if (import.meta.env.DEV) {
+              console.warn(
+                `[WS] Server draining. Reconnecting after ${retryAfter}ms...`
+              );
+            }
             if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
             try {
               ws.close(1001, "Server draining");
@@ -572,7 +576,9 @@ export function useGameSocket(
             break;
         }
       } catch (err) {
-        console.error("[WS] Lỗi parse tin nhắn:", err);
+        if (import.meta.env.DEV) {
+          console.error("[WS] Lỗi parse tin nhắn:", err);
+        }
       }
     };
 
