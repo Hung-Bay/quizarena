@@ -70,11 +70,13 @@ export const PlayerGamePage: React.FC = () => {
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
   const [isStickerOpen, setIsStickerOpen] = useState(false);
   const [stickerCooldown, setStickerCooldown] = useState(0);
-  const [visibleSticker, setVisibleSticker] = useState<{
-    sender_nickname: string;
-    sticker_id: string;
-    sent_at: number;
-  } | null>(null);
+  const [visibleStickers, setVisibleStickers] = useState<
+    Array<{
+      sender_nickname: string;
+      sticker_id: string;
+      sent_at: number;
+    }>
+  >([]);
 
   React.useEffect(() => {
     if (stickerCooldown <= 0) return;
@@ -84,8 +86,11 @@ export const PlayerGamePage: React.FC = () => {
 
   React.useEffect(() => {
     if (!state.latestSticker) return;
-    setVisibleSticker(state.latestSticker);
-    const timer = window.setTimeout(() => setVisibleSticker(null), 3500);
+    const incoming = state.latestSticker;
+    setVisibleStickers((prev) => [...prev, incoming].slice(-3));
+    const timer = window.setTimeout(() => {
+      setVisibleStickers((prev) => prev.filter((s) => s.sent_at !== incoming.sent_at));
+    }, 3500);
     return () => clearTimeout(timer);
   }, [state.latestSticker]);
 
@@ -533,21 +538,25 @@ export const PlayerGamePage: React.FC = () => {
         </div>
       )}
 
-      {/* Toast Sticker nhận được */}
-      {visibleSticker && (
-        <div
-          key={visibleSticker.sent_at}
-          className="fixed left-4 bottom-24 z-40 bg-slate-900/95 border border-indigo-500/40 rounded-2xl p-2.5 shadow-2xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200"
-        >
-          <img
-            src={`/stickers/${visibleSticker.sticker_id}`}
-            alt={visibleSticker.sticker_id}
-            className="w-16 h-16 rounded-xl object-cover"
-          />
-          <div className="pr-1">
-            <p className="text-[11px] font-bold text-indigo-300">{visibleSticker.sender_nickname}</p>
-            <p className="text-[10px] text-slate-400">đã gửi sticker</p>
-          </div>
+      {/* Toast Sticker nhận được (tối đa 3 sticker xếp chồng dọc) */}
+      {visibleStickers.length > 0 && (
+        <div className="fixed left-4 bottom-24 z-40 flex flex-col gap-2">
+          {visibleStickers.map((sticker) => (
+            <div
+              key={`${sticker.sent_at}-${sticker.sticker_id}-${sticker.sender_nickname}`}
+              className="bg-slate-900/95 border border-indigo-500/40 rounded-2xl p-2.5 shadow-2xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200"
+            >
+              <img
+                src={`/stickers/${sticker.sticker_id}`}
+                alt={sticker.sticker_id}
+                className="w-16 h-16 rounded-xl object-cover"
+              />
+              <div className="pr-1">
+                <p className="text-[11px] font-bold text-indigo-300">{sticker.sender_nickname}</p>
+                <p className="text-[10px] text-slate-400">đã gửi sticker</p>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
