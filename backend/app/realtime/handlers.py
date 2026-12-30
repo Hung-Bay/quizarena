@@ -407,9 +407,7 @@ class MessageHandler:
         """Gửi sticker trong trận đấu (chỉ whitelist, cooldown 20s / người chơi)."""
         sticker_id = data.get("sticker_id")
         if not isinstance(sticker_id, str) or sticker_id not in ALLOWED_STICKERS:
-            await self._send_error(
-                conn, code="BAD_MESSAGE", message="Sticker không hợp lệ"
-            )
+            await self._send_error(conn, code="BAD_MESSAGE", message="Sticker không hợp lệ")
             return
 
         game_id = conn.game_id
@@ -418,7 +416,9 @@ class MessageHandler:
         acquired = await self.redis.set(cd_key, "1", nx=True, ex=STICKER_COOLDOWN_SECONDS)
         if not acquired:
             ttl = await self.redis.ttl(cd_key)
-            wait_s = max(1, int(ttl) if isinstance(ttl, int) and ttl > 0 else STICKER_COOLDOWN_SECONDS)
+            wait_s = max(
+                1, int(ttl) if isinstance(ttl, int) and ttl > 0 else STICKER_COOLDOWN_SECONDS
+            )
             await self._send_error(
                 conn,
                 code="RATE_LIMITED",
@@ -427,9 +427,7 @@ class MessageHandler:
             return
 
         nickname = await self.redis.hget(f"game:{game_id}:nicknames", client_id)  # type: ignore[misc]
-        sender_name = (
-            "Host" if conn.is_host else (str(nickname) if nickname else "Người chơi")
-        )
+        sender_name = "Host" if conn.is_host else (str(nickname) if nickname else "Người chơi")
         envelope = {
             "type": "sticker.broadcast",
             "v": 1,
