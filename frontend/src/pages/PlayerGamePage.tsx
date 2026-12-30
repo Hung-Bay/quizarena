@@ -96,12 +96,27 @@ export const PlayerGamePage: React.FC = () => {
     setIsStickerOpen(false);
   };
 
+  const [lastTop10, setLastTop10] = useState<
+    Array<{ rank: number; nickname: string; score: number; streak: number }>
+  >([]);
+
+  React.useEffect(() => {
+    const lb = state.questionResult?.leaderboard || state.gameFinished?.podium;
+    if (lb && lb.length > 0) {
+      setLastTop10(
+        lb.slice(0, 10).map((entry: any, idx: number) => ({
+          rank: entry.rank ?? idx + 1,
+          nickname: entry.nickname ?? "Người chơi",
+          score: entry.score ?? 0,
+          streak: entry.streak ?? 0,
+        }))
+      );
+    }
+  }, [state.questionResult?.leaderboard, state.gameFinished?.podium]);
+
   const top10Players = React.useMemo(() => {
-    const lb =
-      state.questionResult?.leaderboard ||
-      state.gameFinished?.podium ||
-      state.podium ||
-      [];
+    if (lastTop10.length > 0) return lastTop10;
+    const lb = state.podium || [];
     if (lb.length > 0) {
       return lb.slice(0, 10).map((entry: any, idx: number) => ({
         rank: entry.rank ?? idx + 1,
@@ -119,7 +134,7 @@ export const PlayerGamePage: React.FC = () => {
         score: p.score ?? 0,
         streak: 0,
       }));
-  }, [state.questionResult, state.gameFinished, state.podium, state.players]);
+  }, [lastTop10, state.podium, state.players]);
 
   React.useEffect(() => {
     setMultiSelectedIds([]);
