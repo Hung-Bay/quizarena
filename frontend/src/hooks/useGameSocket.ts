@@ -24,10 +24,12 @@ import {
   buildGameEnd,
   buildPlayerKick,
   buildAnswerSubmit,
+  buildStickerSend,
   QuestionStartData,
   QuestionResultData,
   GameFinishedData,
   PodiumEntry,
+  StickerBroadcastData,
 } from "../types/ws";
 
 export type ConnectionStatus =
@@ -69,6 +71,7 @@ export interface GameState {
   questionResult: QuestionResultData | null;
   gameFinished: GameFinishedData | null;
   podium: PodiumEntry[];
+  latestSticker: StickerBroadcastData | null;
   errorMessage: string | null;
 }
 
@@ -93,6 +96,7 @@ const initialState: GameState = {
   questionResult: null,
   gameFinished: null,
   podium: [],
+  latestSticker: null,
   errorMessage: null,
 };
 
@@ -109,6 +113,7 @@ type Action =
   | { type: "QUESTION_RESULT"; payload: QuestionResultData }
   | { type: "GAME_FINISHED"; payload: GameFinishedData }
   | { type: "PLAYER_KICKED" }
+  | { type: "STICKER_BROADCAST"; payload: StickerBroadcastData }
   | { type: "GAME_CANCELLED"; payload?: string };
 
 function gameReducer(state: GameState, action: Action): GameState {
@@ -285,6 +290,12 @@ function gameReducer(state: GameState, action: Action): GameState {
         ...state,
         connectionStatus: "kicked",
         errorMessage: "Bạn đã bị Host loại khỏi phòng thi.",
+      };
+
+    case "STICKER_BROADCAST":
+      return {
+        ...state,
+        latestSticker: action.payload,
       };
 
     case "GAME_CANCELLED":
@@ -552,6 +563,10 @@ export function useGameSocket(
             break;
           }
 
+          case "sticker.broadcast":
+            dispatch({ type: "STICKER_BROADCAST", payload: env.data });
+            break;
+
           case "error":
             dispatch({ type: "SET_ERROR", payload: env.data.message });
             break;
@@ -755,6 +770,13 @@ export function useGameSocket(
     };
   }, [connect, sendMessage]);
 
+  const sendSticker = useCallback(
+    (stickerId: string) => {
+      sendMessage(buildStickerSend(stickerId));
+    },
+    [sendMessage]
+  );
+
   return {
     state,
     hostStartGame,
@@ -762,5 +784,6 @@ export function useGameSocket(
     hostEndGame,
     hostKickPlayer,
     playerSubmitAnswer,
+    sendSticker,
   };
 }

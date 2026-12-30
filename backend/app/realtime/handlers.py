@@ -34,6 +34,19 @@ from app.realtime.snapshot import build_game_snapshot
 
 log = logging.getLogger("app.realtime.handlers")
 
+ALLOWED_STICKERS = frozenset(
+    {
+        "angry.jpg",
+        "hehehe.jpg",
+        "huh.jpg",
+        "mambo.jpg",
+        "ok.jpg",
+        "scare.jpg",
+        "serious.webp",
+    }
+)
+STICKER_COOLDOWN_SECONDS = 20
+
 
 class MessageHandler:
     """Điều phối và xử lý các loại thông điệp WebSocket."""
@@ -102,6 +115,8 @@ class MessageHandler:
             await self._handle_player_kick(conn, data)
         elif msg_type == WSMessageType.ANSWER_SUBMIT.value:
             await self._handle_answer_submit(conn, data)
+        elif msg_type == "sticker.send":
+            await self._handle_sticker_send(conn, data)
         elif msg_type == "snapshot.request":
             await self._handle_snapshot_request(conn)
         else:
@@ -387,6 +402,46 @@ class MessageHandler:
         }
         await self.manager.broadcast_game(game_id, update_envelope)
         log.info("Host kick người chơi %s khỏi game %s", target_pid_str, game_id)
+
+    async def _handle_sticker_send(self, conn: ClientConnection, data: dict[str, Any]) -> None:
+        """Gửi sticker trong trận đấu (chỉ whitelist, cooldown 20s / người chơi)."""
+        sticker_id = data.get("sticker_id")
+        if not isinstance(sticker_id, str) or sticker_id not in ALLOWED_STICKERS:
+            await self._send_error(
+                conn, code="BAD_MESSAGE", message="Sticker không hợp lệ"
+            )
+            return
+
+        game_id = conn.game_id
+        client_id = conn.client_id
+        cd_key = f"game:{game_id}:sticker_cd:{client_id}"
+        acquired = await self.redis.set(cd_key, "1", nx=True, ex=STICKER_COOLDOWN_SECONDS)
+        if not acquired:
+            ttl = await self.redis.ttl(cd_key)
+            wait_s = max(1, int(ttl) if isinstance(ttl, int) and ttl > 0 else STICKER_COOLDOWN_SECONDS)
+            await self._send_error(
+                conn,
+                code="RATE_LIMITED",
+                message=f"Vui lòng đợi {wait_s} giây trước khi gửi sticker tiếp theo.",
+            )
+            return
+
+        nickname = await self.redis.hget(f"game:{game_id}:nicknames", client_id)  # type: ignore[misc]
+        sender_name = (
+            "Host" if conn.is_host else (str(nickname) if nickname else "Người chơi")
+        )
+        envelope = {
+            "type": "sticker.broadcast",
+            "v": 1,
+            "data": {
+                "game_id": game_id,
+                "sender_id": client_id,
+                "sender_nickname": sender_name,
+                "sticker_id": sticker_id,
+                "sent_at": int(time.time() * 1000),
+            },
+        }
+        await self.manager.broadcast_game(game_id, envelope)
 
     async def _handle_answer_submit(self, conn: ClientConnection, data: dict[str, Any]) -> None:
         """Người chơi nộp đáp án câu hỏi (FR-GAME-07, 09, 13).

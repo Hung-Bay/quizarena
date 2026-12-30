@@ -167,6 +167,15 @@ export const ErrorDataSchema = z.object({
 export type ErrorData = z.infer<typeof ErrorDataSchema>;
 
 // --- Tổng hợp Inbound Envelope ---
+export const StickerBroadcastDataSchema = z.object({
+  game_id: z.string(),
+  sender_id: z.string().optional(),
+  sender_nickname: z.string(),
+  sticker_id: z.string(),
+  sent_at: z.number(),
+});
+export type StickerBroadcastData = z.infer<typeof StickerBroadcastDataSchema>;
+
 export const InboundEnvelopeSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lobby.update"), v: z.number(), data: LobbyUpdateDataSchema }),
   z.object({ type: z.literal("game.starting"), v: z.number(), data: GameStartingDataSchema }),
@@ -175,6 +184,7 @@ export const InboundEnvelopeSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("question.result"), v: z.number(), data: QuestionResultDataSchema }),
   z.object({ type: z.literal("game.finished"), v: z.number(), data: GameFinishedDataSchema }),
   z.object({ type: z.literal("player.kicked"), v: z.number(), data: PlayerKickedDataSchema }),
+  z.object({ type: z.literal("sticker.broadcast"), v: z.number(), data: StickerBroadcastDataSchema }),
   z.object({ type: z.literal("game.cancelled"), v: z.number(), data: z.any() }),
   z.object({ type: z.literal("snapshot"), v: z.number(), data: SnapshotDataSchema }),
   z.object({ type: z.literal("error"), v: z.number(), data: ErrorDataSchema }),
@@ -191,7 +201,8 @@ export interface OutboundMessage {
     | "game.next"
     | "game.end"
     | "player.kick"
-    | "answer.submit";
+    | "answer.submit"
+    | "sticker.send";
   v: number;
   data: Record<string, unknown>;
 }
@@ -222,6 +233,10 @@ export function buildGameEnd(): OutboundMessage {
 
 export function buildPlayerKick(playerId: string): OutboundMessage {
   return { type: "player.kick", v: 1, data: { player_id: playerId } };
+}
+
+export function buildStickerSend(stickerId: string): OutboundMessage {
+  return { type: "sticker.send", v: 1, data: { sticker_id: stickerId } };
 }
 
 export function buildAnswerSubmit(

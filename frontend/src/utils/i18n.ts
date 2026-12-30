@@ -460,6 +460,44 @@ const VI_TO_EN: Record<string, string> = {
   'Đánh giá AI và email báo cáo sẽ dùng Tiếng Anh (English).': 'AI evaluation and report emails will be in English.',
   'Đánh giá AI và email báo cáo sẽ dùng Tiếng Việt.': 'AI evaluation and report emails will be in Vietnamese',
 
+  // History Search / Filter / Load more
+  'Tìm theo tên quiz hoặc biệt danh...': 'Search by quiz title or nickname...',
+  'Tìm theo tên quiz hoặc mã PIN...': 'Search by quiz title or PIN...',
+  'Tất cả thứ hạng': 'All ranks',
+  'Hạng khác': 'Other ranks',
+  'Tất cả trạng thái': 'All statuses',
+
+  // Change Password
+  'Đổi mật khẩu': 'Change Password',
+  'Mật khẩu phải dài ít nhất 8 ký tự, bao gồm chữ cái và ít nhất 1 chữ số.': 'Password must be at least 8 characters with letters and at least 1 number.',
+  'Mật khẩu hiện tại': 'Current password',
+  'Mật khẩu mới': 'New password',
+  'Xác nhận mật khẩu mới': 'Confirm new password',
+  'Cập nhật mật khẩu': 'Update Password',
+  'Đang cập nhật...': 'Updating...',
+  'Đổi mật khẩu thành công!': 'Password updated successfully!',
+  'Vui lòng nhập mật khẩu hiện tại.': 'Please enter your current password.',
+  'Mật khẩu mới phải dài ít nhất 8 ký tự và có ít nhất 1 chữ cái và 1 chữ số.': 'New password must be at least 8 characters with at least 1 letter and 1 number.',
+  'Xác nhận mật khẩu mới không khớp.': 'New password confirmation does not match.',
+  'Đổi mật khẩu thất bại. Vui lòng kiểm tra mật khẩu hiện tại.': 'Failed to change password. Please check your current password.',
+
+  // Admin Pagination
+  'Trước': 'Previous',
+  'Sau': 'Next',
+  'người dùng': 'users',
+  'nhật ký': 'logs',
+
+  // Lobby & In-game Top 10 & Sticker Chat
+  'Người chơi trong phòng': 'Players in room',
+  'Đang cập nhật danh sách người chơi...': 'Updating player list...',
+  'Top 10 Người Chơi': 'Top 10 Players',
+  'Bảng xếp hạng Top 10': 'Top 10 Leaderboard',
+  'Chưa có dữ liệu điểm số.': 'No score data yet.',
+  'Gửi Sticker': 'Send Sticker',
+  'Mỗi 20s / lần': 'Once per 20s',
+  'đã gửi sticker': 'sent a sticker',
+  'Chat Sticker': 'Sticker Chat',
+
   // Quiz Editor
   'Lưu nháp': 'Save Draft',
   'Xuất Bản': 'Publish',
