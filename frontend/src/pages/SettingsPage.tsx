@@ -30,6 +30,7 @@ export const SettingsPage: React.FC = () => {
   const [isSavingPref, setIsSavingPref] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const isGoogleAccount = localStorage.getItem('quizarena_auth_provider') === 'google';
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -434,6 +435,7 @@ export const SettingsPage: React.FC = () => {
             </button>
           </div>
 
+          {!isGoogleAccount && (
           <form onSubmit={handleChangePassword} className="pt-4 border-t border-slate-800 space-y-3">
             <h3 className="text-sm font-semibold text-white">Đổi mật khẩu</h3>
             <p className="text-xs text-slate-400">
@@ -479,6 +481,7 @@ export const SettingsPage: React.FC = () => {
               {isChangingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
             </button>
           </form>
+          )}
         </section>
       </main>
 
