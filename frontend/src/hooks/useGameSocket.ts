@@ -32,6 +32,10 @@ import {
   StickerBroadcastData,
 } from "../types/ws";
 
+const IS_DEV =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
 export type ConnectionStatus =
   | "idle"
   | "connecting"
@@ -447,7 +451,7 @@ export function useGameSocket(
         const rawJson = JSON.parse(event.data);
         const parsed = InboundEnvelopeSchema.safeParse(rawJson);
         if (!parsed.success) {
-          if (import.meta.env.DEV) {
+          if (IS_DEV) {
             console.warn("[WS] Thông điệp không khớp schema Zod:", rawJson, parsed.error);
           }
           return;
@@ -550,7 +554,7 @@ export function useGameSocket(
               env.data && typeof env.data.retry_after_ms === "number"
                 ? env.data.retry_after_ms
                 : 500;
-            if (import.meta.env.DEV) {
+            if (IS_DEV) {
               console.warn(
                 `[WS] Server draining. Reconnecting after ${retryAfter}ms...`
               );
@@ -576,7 +580,7 @@ export function useGameSocket(
             break;
         }
       } catch (err) {
-        if (import.meta.env.DEV) {
+        if (IS_DEV) {
           console.error("[WS] Lỗi parse tin nhắn:", err);
         }
       }
