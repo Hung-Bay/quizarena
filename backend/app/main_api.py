@@ -67,24 +67,27 @@ async def internal_auth_verify(
 
 
 @app.get("/metrics")
-@app.get("/api/v1/metrics")
 async def metrics() -> Response:
     """Prometheus metrics endpoint (chỉ truy cập từ nội bộ hoặc qua monitoring)."""
     return metrics_endpoint_response()
 
 
-@app.get("/api/v1/debug/sentry-error")
-async def trigger_sentry_error() -> None:
-    """Điểm gây lỗi cố ý để kiểm thử Sentry/GlitchTip stack trace (Phase 7 tiêu chí bắt buộc)."""
-    raise RuntimeError("QuizArena Deliberate Test Error for GlitchTip/Sentry Verification")
+if get_settings().app_env != "prod":
+
+    @app.get("/api/v1/debug/sentry-error")
+    async def trigger_sentry_error() -> None:
+        """Điểm gây lỗi cố ý để kiểm thử Sentry/GlitchTip stack trace (Phase 7 tiêu chí bắt buộc)."""
+        raise RuntimeError("QuizArena Deliberate Test Error for GlitchTip/Sentry Verification")
 
 
 _DEMO_HTML_PATH = Path(__file__).parent / "static" / "demo.html"
 
 
-@app.get("/demo", response_class=HTMLResponse)
-async def demo_page() -> HTMLResponse:
-    """Giao diện HTML trực quan 2 tab (Host & Player) để kiểm thử thủ công."""
-    if _DEMO_HTML_PATH.exists():
-        return HTMLResponse(content=_DEMO_HTML_PATH.read_text(encoding="utf-8"))
-    return HTMLResponse("<h3>Chưa tìm thấy demo.html</h3>", status_code=404)
+if get_settings().app_env != "prod":
+
+    @app.get("/demo", response_class=HTMLResponse)
+    async def demo_page() -> HTMLResponse:
+        """Giao diện HTML trực quan 2 tab (Host & Player) để kiểm thử thủ công."""
+        if _DEMO_HTML_PATH.exists():
+            return HTMLResponse(content=_DEMO_HTML_PATH.read_text(encoding="utf-8"))
+        return HTMLResponse("<h3>Chưa tìm thấy demo.html</h3>", status_code=404)

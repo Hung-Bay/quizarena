@@ -71,5 +71,4 @@ def test_metrics_endpoint_tra_ve_prometheus_format():
         assert "ws_connections" in r.text
 
         r_v1 = c.get("/api/v1/metrics")
-        assert r_v1.status_code == 200
-        assert "game_answer_duration_seconds" in r_v1.text
+        assert r_v1.status_code == 404

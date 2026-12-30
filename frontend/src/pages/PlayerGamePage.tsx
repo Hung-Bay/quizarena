@@ -14,7 +14,22 @@ import {
   XCircle,
   Loader2,
   LogOut,
+  Users,
+  Smile,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+
+const STICKERS = [
+  "angry.jpg",
+  "hehehe.jpg",
+  "huh.jpg",
+  "mambo.jpg",
+  "ok.jpg",
+  "scare.jpg",
+  "serious.webp",
+];
 
 const OPTION_STYLES = [
   {
@@ -50,8 +65,81 @@ export const PlayerGamePage: React.FC = () => {
   const initialPin = (location.state as { pin?: string } | null)?.pin;
   const [isLeaving, setIsLeaving] = useState(false);
 
-  const { state, playerSubmitAnswer } = useGameSocket(gameId || "", null, initialPin);
+  const { state, playerSubmitAnswer, sendSticker } = useGameSocket(gameId || "", null, initialPin);
   const [multiSelectedIds, setMultiSelectedIds] = useState<string[]>([]);
+  const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
+  const [isStickerOpen, setIsStickerOpen] = useState(false);
+  const [stickerCooldown, setStickerCooldown] = useState(0);
+  const [visibleStickers, setVisibleStickers] = useState<
+    Array<{
+      sender_nickname: string;
+      sticker_id: string;
+      sent_at: number;
+    }>
+  >([]);
+
+  React.useEffect(() => {
+    if (stickerCooldown <= 0) return;
+    const timer = window.setTimeout(() => setStickerCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [stickerCooldown]);
+
+  React.useEffect(() => {
+    if (!state.latestSticker) return;
+    const incoming = state.latestSticker;
+    setVisibleStickers((prev) => [...prev, incoming].slice(-3));
+    const timer = window.setTimeout(() => {
+      setVisibleStickers((prev) => prev.filter((s) => s.sent_at !== incoming.sent_at));
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [state.latestSticker]);
+
+  const handleSendSticker = (stickerId: string) => {
+    if (stickerCooldown > 0) return;
+    sendSticker(stickerId);
+    setStickerCooldown(20);
+    setIsStickerOpen(false);
+  };
+
+  const [lastTop10, setLastTop10] = useState<
+    Array<{ rank: number; nickname: string; score: number; streak: number }>
+  >([]);
+
+  React.useEffect(() => {
+    const lb = state.questionResult?.leaderboard || state.gameFinished?.podium;
+    if (lb && lb.length > 0) {
+      setLastTop10(
+        lb.slice(0, 10).map((entry: any, idx: number) => ({
+          rank: entry.rank ?? idx + 1,
+          nickname: entry.nickname ?? "Người chơi",
+          score: entry.score ?? 0,
+          streak: entry.streak ?? 0,
+        }))
+      );
+    }
+  }, [state.questionResult?.leaderboard, state.gameFinished?.podium]);
+
+  const top10Players = React.useMemo(() => {
+    if (lastTop10.length > 0) return lastTop10;
+    const lb = state.podium || [];
+    if (lb.length > 0) {
+      return lb.slice(0, 10).map((entry: any, idx: number) => ({
+        rank: entry.rank ?? idx + 1,
+        nickname: entry.nickname ?? "Người chơi",
+        score: entry.score ?? 0,
+        streak: entry.streak ?? 0,
+      }));
+    }
+    return [...state.players]
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .slice(0, 10)
+      .map((p, idx) => ({
+        rank: idx + 1,
+        nickname: p.nickname,
+        score: p.score ?? 0,
+        streak: 0,
+      }));
+  }, [lastTop10, state.podium, state.players]);
 
   React.useEffect(() => {
     setMultiSelectedIds([]);
@@ -172,7 +260,33 @@ export const PlayerGamePage: React.FC = () => {
               </span>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-6 text-left bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-300 mb-3">
+                <span className="inline-flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-indigo-400" />
+                  Người chơi trong phòng
+                </span>
+                <span className="text-indigo-400">{state.players.length || state.playerCount}</span>
+              </div>
+              {state.players.length > 0 ? (
+                <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                  {state.players.map((p) => (
+                    <span
+                      key={p.id || p.nickname}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200"
+                    >
+                      {p.nickname}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 text-center py-2">
+                  Đang cập nhật danh sách người chơi...
+                </p>
+              )}
+            </div>
+
+            <div className="mt-6">
               <button
                 onClick={handleLeaveLobby}
                 disabled={isLeaving}
@@ -366,6 +480,134 @@ export const PlayerGamePage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Thẻ trượt Top 10 khi đang chơi */}
+      {(state.status === "question_active" || state.status === "question_result") && (
+        <div
+          className={`fixed right-0 top-24 z-30 flex items-start transition-transform duration-300 ${
+            isLeaderboardOpen ? "translate-x-0" : "translate-x-[calc(100%-36px)]"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setIsLeaderboardOpen((o) => !o)}
+            className="w-9 h-20 rounded-l-2xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg flex flex-col items-center justify-center gap-1 border border-r-0 border-indigo-400/40 cursor-pointer"
+            title="Bảng xếp hạng Top 10"
+          >
+            {isLeaderboardOpen ? (
+              <ChevronRight className="w-4 h-4" />
+            ) : (
+              <ChevronLeft className="w-4 h-4" />
+            )}
+            <Trophy className="w-3.5 h-3.5 text-amber-300" />
+          </button>
+          <div className="w-64 max-h-[65vh] overflow-y-auto bg-slate-900/95 backdrop-blur border border-r-0 border-slate-700 rounded-bl-2xl p-3 shadow-2xl">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
+              <Trophy className="w-3.5 h-3.5" />
+              Top 10 Người Chơi
+            </h3>
+            {top10Players.length > 0 ? (
+              <div className="space-y-1.5">
+                {top10Players.map((p) => (
+                  <div
+                    key={`${p.rank}-${p.nickname}`}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/80 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold text-slate-400 w-5 shrink-0">
+                        #{p.rank}
+                      </span>
+                      <span className="text-slate-100 truncate font-medium">{p.nickname}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center gap-0.5 text-amber-400 font-semibold">
+                        <Flame className="w-3 h-3" />
+                        {p.streak}
+                      </span>
+                      <span className="font-mono font-bold text-emerald-400">
+                        {p.score.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 py-3 text-center">Chưa có dữ liệu điểm số.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Toast Sticker nhận được (tối đa 3 sticker xếp chồng dọc) */}
+      {visibleStickers.length > 0 && (
+        <div className="fixed left-4 bottom-24 z-40 flex flex-col gap-2">
+          {visibleStickers.map((sticker) => (
+            <div
+              key={`${sticker.sent_at}-${sticker.sticker_id}-${sticker.sender_nickname}`}
+              className="bg-slate-900/95 border border-indigo-500/40 rounded-2xl p-2.5 shadow-2xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200"
+            >
+              <img
+                src={`/stickers/${sticker.sticker_id}`}
+                alt={sticker.sticker_id}
+                className="w-16 h-16 rounded-xl object-cover"
+              />
+              <div className="pr-1">
+                <p className="text-[11px] font-bold text-indigo-300">{sticker.sender_nickname}</p>
+                <p className="text-[10px] text-slate-400">đã gửi sticker</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Nút tròn đóng/mở Chat Sticker khi đang chơi */}
+      {(state.status === "lobby" ||
+        state.status === "starting" ||
+        state.status === "question_active" ||
+        state.status === "question_result") && (
+        <div className="fixed right-4 bottom-14 z-40 flex flex-col items-end gap-2">
+          {isStickerOpen && (
+            <div className="bg-slate-900/95 backdrop-blur border border-slate-700 rounded-2xl p-3 shadow-2xl w-64">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-white">Gửi Sticker</span>
+                <span className="text-[10px] text-slate-400">
+                  {stickerCooldown > 0 ? `Chờ ${stickerCooldown}s` : "Mỗi 20s / lần"}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {STICKERS.map((sticker) => (
+                  <button
+                    key={sticker}
+                    type="button"
+                    disabled={stickerCooldown > 0}
+                    onClick={() => handleSendSticker(sticker)}
+                    className="aspect-square rounded-xl overflow-hidden border border-slate-700 hover:border-indigo-400 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer bg-slate-800"
+                  >
+                    <img
+                      src={`/stickers/${sticker}`}
+                      alt={sticker}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsStickerOpen((o) => !o)}
+            className="relative w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl flex items-center justify-center transition cursor-pointer"
+            title="Chat Sticker"
+          >
+            {isStickerOpen ? <X className="w-5 h-5" /> : <Smile className="w-5 h-5" />}
+            {stickerCooldown > 0 && !isStickerOpen && (
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black">
+                {stickerCooldown}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Footer nhỏ */}
       <footer className="px-4 py-2 bg-slate-950 border-t border-slate-900 text-center text-[10px] text-slate-600">

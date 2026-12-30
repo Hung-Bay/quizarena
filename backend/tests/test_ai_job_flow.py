@@ -301,11 +301,11 @@ def test_upload_parameter_validation_422():
     token = make_token(HOST_A_ID)
     pdf_bytes = generate_pdf_bytes(num_pages=2)
 
-    # 1. num_questions = 25 (> 20) -> 422
+    # 1. num_questions = 26 (> 25) -> 422
     res_large = client.post(
         "/api/v1/ai/quiz-generations",
         files={"file": ("test.pdf", pdf_bytes, "application/pdf")},
-        data={"num_questions": 25},
+        data={"num_questions": 26},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert res_large.status_code == 422

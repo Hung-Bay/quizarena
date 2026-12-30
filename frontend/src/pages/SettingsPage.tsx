@@ -30,6 +30,50 @@ export const SettingsPage: React.FC = () => {
   const [isSavingPref, setIsSavingPref] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const isGoogleAccount = localStorage.getItem('quizarena_auth_provider') === 'google';
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordFeedback(null);
+    if (!oldPassword) {
+      setPasswordFeedback({ type: 'error', text: 'Vui lòng nhập mật khẩu hiện tại.' });
+      return;
+    }
+    if (newPassword.length < 8 || !/\d/.test(newPassword) || !/[A-Za-z]/.test(newPassword)) {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Mật khẩu mới phải dài ít nhất 8 ký tự và có ít nhất 1 chữ cái và 1 chữ số.',
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordFeedback({ type: 'error', text: 'Xác nhận mật khẩu mới không khớp.' });
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      await apiRequest('/api/v1/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+      });
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordFeedback({ type: 'success', text: 'Đổi mật khẩu thành công!' });
+    } catch (err: unknown) {
+      setPasswordFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Đổi mật khẩu thất bại. Vui lòng kiểm tra mật khẩu hiện tại.',
+      });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -390,6 +434,54 @@ export const SettingsPage: React.FC = () => {
               <span>Đăng xuất</span>
             </button>
           </div>
+
+          {!isGoogleAccount && (
+          <form onSubmit={handleChangePassword} className="pt-4 border-t border-slate-800 space-y-3">
+            <h3 className="text-sm font-semibold text-white">Đổi mật khẩu</h3>
+            <p className="text-xs text-slate-400">
+              Mật khẩu phải dài ít nhất 8 ký tự, bao gồm chữ cái và ít nhất 1 chữ số.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                type="password"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                placeholder="Mật khẩu hiện tại"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              />
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Mật khẩu mới"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              />
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Xác nhận mật khẩu mới"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+            {passwordFeedback && (
+              <p
+                className={`text-xs font-medium ${
+                  passwordFeedback.type === 'success' ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {passwordFeedback.text}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={isChangingPassword}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-semibold transition"
+            >
+              {isChangingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+            </button>
+          </form>
+          )}
         </section>
       </main>
 

@@ -343,7 +343,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                   <input
                     type="range"
                     min="5"
-                    max="15"
+                    max="25"
                     value={numQuestions}
                     onChange={(e) => setNumQuestions(Number(e.target.value))}
                     disabled={isProcessing}
@@ -351,7 +351,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
                   />
                   <div className="flex justify-between text-[10px] text-slate-500 mt-1">
                     <span>5 câu</span>
-                    <span>15 câu</span>
+                    <span>25 câu</span>
                   </div>
                 </div>
 

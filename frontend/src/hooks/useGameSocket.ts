@@ -24,11 +24,17 @@ import {
   buildGameEnd,
   buildPlayerKick,
   buildAnswerSubmit,
+  buildStickerSend,
   QuestionStartData,
   QuestionResultData,
   GameFinishedData,
   PodiumEntry,
+  StickerBroadcastData,
 } from "../types/ws";
+
+const IS_DEV =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 
 export type ConnectionStatus =
   | "idle"
@@ -69,6 +75,7 @@ export interface GameState {
   questionResult: QuestionResultData | null;
   gameFinished: GameFinishedData | null;
   podium: PodiumEntry[];
+  latestSticker: StickerBroadcastData | null;
   errorMessage: string | null;
 }
 
@@ -93,6 +100,7 @@ const initialState: GameState = {
   questionResult: null,
   gameFinished: null,
   podium: [],
+  latestSticker: null,
   errorMessage: null,
 };
 
@@ -109,6 +117,7 @@ type Action =
   | { type: "QUESTION_RESULT"; payload: QuestionResultData }
   | { type: "GAME_FINISHED"; payload: GameFinishedData }
   | { type: "PLAYER_KICKED" }
+  | { type: "STICKER_BROADCAST"; payload: StickerBroadcastData }
   | { type: "GAME_CANCELLED"; payload?: string };
 
 function gameReducer(state: GameState, action: Action): GameState {
@@ -287,6 +296,12 @@ function gameReducer(state: GameState, action: Action): GameState {
         errorMessage: "Bạn đã bị Host loại khỏi phòng thi.",
       };
 
+    case "STICKER_BROADCAST":
+      return {
+        ...state,
+        latestSticker: action.payload,
+      };
+
     case "GAME_CANCELLED":
       return {
         ...state,
@@ -436,7 +451,9 @@ export function useGameSocket(
         const rawJson = JSON.parse(event.data);
         const parsed = InboundEnvelopeSchema.safeParse(rawJson);
         if (!parsed.success) {
-          console.warn("[WS] Thông điệp không khớp schema Zod:", rawJson, parsed.error);
+          if (IS_DEV) {
+            console.warn("[WS] Thông điệp không khớp schema Zod:", rawJson, parsed.error);
+          }
           return;
         }
 
@@ -537,9 +554,11 @@ export function useGameSocket(
               env.data && typeof env.data.retry_after_ms === "number"
                 ? env.data.retry_after_ms
                 : 500;
-            console.warn(
-              `[WS] Server draining. Reconnecting after ${retryAfter}ms...`
-            );
+            if (IS_DEV) {
+              console.warn(
+                `[WS] Server draining. Reconnecting after ${retryAfter}ms...`
+              );
+            }
             if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
             try {
               ws.close(1001, "Server draining");
@@ -552,12 +571,18 @@ export function useGameSocket(
             break;
           }
 
+          case "sticker.broadcast":
+            dispatch({ type: "STICKER_BROADCAST", payload: env.data });
+            break;
+
           case "error":
             dispatch({ type: "SET_ERROR", payload: env.data.message });
             break;
         }
       } catch (err) {
-        console.error("[WS] Lỗi parse tin nhắn:", err);
+        if (IS_DEV) {
+          console.error("[WS] Lỗi parse tin nhắn:", err);
+        }
       }
     };
 
@@ -755,6 +780,13 @@ export function useGameSocket(
     };
   }, [connect, sendMessage]);
 
+  const sendSticker = useCallback(
+    (stickerId: string) => {
+      sendMessage(buildStickerSend(stickerId));
+    },
+    [sendMessage]
+  );
+
   return {
     state,
     hostStartGame,
@@ -762,5 +794,6 @@ export function useGameSocket(
     hostEndGame,
     hostKickPlayer,
     playerSubmitAnswer,
+    sendSticker,
   };
 }

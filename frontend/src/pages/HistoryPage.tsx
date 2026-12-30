@@ -61,6 +61,14 @@ export const HistoryPage: React.FC = () => {
   const navigate = useNavigate()
   const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const [activeTab, setActiveTab] = useState<'played' | 'hosted'>('played')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [playedFilter, setPlayedFilter] = useState<'all' | 'top1' | 'top3' | 'other'>('all')
+  const [hostedFilter, setHostedFilter] = useState<'all' | 'FINISHED' | 'ACTIVE' | 'LOBBY' | 'CANCELLED'>('all')
+  const [visibleCount, setVisibleCount] = useState(12)
+
+  React.useEffect(() => {
+    setVisibleCount(12)
+  }, [activeTab, searchQuery, playedFilter, hostedFilter])
 
   const isHostOrAdmin = Boolean(
     user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
@@ -114,6 +122,34 @@ export const HistoryPage: React.FC = () => {
       return b.streak - a.streak
     })
   }, [gameResults?.players, sortCriteria])
+
+  // Lọc và giới hạn hiển thị 12 trận
+  const filteredPlayedGames = React.useMemo(() => {
+    if (!playedGames) return []
+    const q = searchQuery.trim().toLowerCase()
+    return playedGames.filter((g) => {
+      const matchSearch = !q || g.quiz_title.toLowerCase().includes(q) || g.nickname.toLowerCase().includes(q)
+      const matchFilter =
+        playedFilter === 'all' ||
+        (playedFilter === 'top1' && g.final_rank === 1) ||
+        (playedFilter === 'top3' && g.final_rank >= 1 && g.final_rank <= 3) ||
+        (playedFilter === 'other' && g.final_rank > 3)
+      return matchSearch && matchFilter
+    })
+  }, [playedGames, searchQuery, playedFilter])
+
+  const filteredHostedGames = React.useMemo(() => {
+    if (!hostedGames) return []
+    const q = searchQuery.trim().toLowerCase()
+    return hostedGames.filter((g) => {
+      const matchSearch = !q || g.quiz_title.toLowerCase().includes(q) || g.pin.toLowerCase().includes(q)
+      const matchFilter = hostedFilter === 'all' || g.status.toUpperCase() === hostedFilter
+      return matchSearch && matchFilter
+    })
+  }, [hostedGames, searchQuery, hostedFilter])
+
+  const displayedPlayedGames = filteredPlayedGames.slice(0, visibleCount)
+  const displayedHostedGames = filteredHostedGames.slice(0, visibleCount)
 
   if (authLoading) {
     return (
@@ -232,6 +268,58 @@ export const HistoryPage: React.FC = () => {
           </button>
         </div>
 
+        {/* Thanh tìm kiếm & lọc */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                activeTab === 'played'
+                  ? 'Tìm theo tên quiz hoặc biệt danh...'
+                  : 'Tìm theo tên quiz hoặc mã PIN...'
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {activeTab === 'played' ? (
+            <select
+              value={playedFilter}
+              onChange={(e) => setPlayedFilter(e.target.value as 'all' | 'top1' | 'top3' | 'other')}
+              className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition"
+            >
+              <option value="all">Tất cả thứ hạng</option>
+              <option value="top1">Top 1</option>
+              <option value="top3">Top 3</option>
+              <option value="other">Hạng khác</option>
+            </select>
+          ) : (
+            <select
+              value={hostedFilter}
+              onChange={(e) =>
+                setHostedFilter(e.target.value as 'all' | 'FINISHED' | 'ACTIVE' | 'LOBBY' | 'CANCELLED')
+              }
+              className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition"
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="FINISHED">FINISHED</option>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="LOBBY">LOBBY</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+          )}
+        </div>
+
         {/* TAB 1: TRẬN ĐÃ THAM GIA */}
         {activeTab === 'played' && (
           <div>
@@ -245,9 +333,10 @@ export const HistoryPage: React.FC = () => {
                 <ShieldAlert className="w-8 h-8 mx-auto mb-2 text-red-400" />
                 <p>Không thể tải lịch sử tham gia. Vui lòng thử lại sau.</p>
               </div>
-            ) : playedGames && playedGames.length > 0 ? (
+            ) : filteredPlayedGames.length > 0 ? (
+              <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {playedGames.map((game) => (
+                {displayedPlayedGames.map((game) => (
                   <div
                     key={game.game_id}
                     className="bg-slate-900 border border-slate-800 hover:border-slate-700 transition rounded-2xl p-5 flex flex-col justify-between"
@@ -296,6 +385,18 @@ export const HistoryPage: React.FC = () => {
                   </div>
                 ))}
               </div>
+              {filteredPlayedGames.length > visibleCount && (
+                <div className="flex justify-center mt-6">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + 12)}
+                    className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-slate-200 transition"
+                  >
+                    Xem thêm ({filteredPlayedGames.length - visibleCount})
+                  </button>
+                </div>
+              )}
+              </>
             ) : (
               <div className="bg-slate-900/60 border border-slate-800/60 rounded-3xl p-12 text-center">
                 <Trophy className="w-12 h-12 text-slate-600 mx-auto mb-3" />
@@ -327,9 +428,10 @@ export const HistoryPage: React.FC = () => {
                 <ShieldAlert className="w-8 h-8 mx-auto mb-2 text-red-400" />
                 <p>Không thể tải danh sách trận Host (yêu cầu quyền Host). Vui lòng kiểm tra lại tài khoản.</p>
               </div>
-            ) : hostedGames && hostedGames.length > 0 ? (
+            ) : filteredHostedGames.length > 0 ? (
+              <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {hostedGames.map((game) => (
+                {displayedHostedGames.map((game) => (
                   <div
                     key={game.game_id}
                     className="bg-slate-900 border border-slate-800 hover:border-slate-700 transition rounded-2xl p-5 flex flex-col justify-between"
@@ -385,6 +487,18 @@ export const HistoryPage: React.FC = () => {
                   </div>
                 ))}
               </div>
+              {filteredHostedGames.length > visibleCount && (
+                <div className="flex justify-center mt-6">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + 12)}
+                    className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-slate-200 transition"
+                  >
+                    Xem thêm ({filteredHostedGames.length - visibleCount})
+                  </button>
+                </div>
+              )}
+              </>
             ) : (
               <div className="bg-slate-900/60 border border-slate-800/60 rounded-3xl p-12 text-center">
                 <Users className="w-12 h-12 text-slate-600 mx-auto mb-3" />

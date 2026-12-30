@@ -65,9 +65,19 @@ export const AdminPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"dashboard" | "users" | "quizzes" | "audit">("dashboard");
   const [userSearch, setUserSearch] = useState("");
+  const [userPage, setUserPage] = useState(1);
+  const [quizPage, setQuizPage] = useState(1);
+  const [auditPage, setAuditPage] = useState(1);
+  const USER_PAGE_SIZE = 10;
+  const QUIZ_PAGE_SIZE = 10;
+  const AUDIT_PAGE_SIZE = 20;
   const [hideModalQuiz, setHideModalQuiz] = useState<QuizItem | null>(null);
   const [hideReason, setHideReason] = useState("");
   const [hideError, setHideError] = useState("");
+
+  React.useEffect(() => {
+    setUserPage(1);
+  }, [userSearch]);
 
   // 1. Dashboard Metrics Query
   const { data: metrics, isLoading: isMetricsLoading, refetch: refetchMetrics } = useQuery<AdminDashboardData>({
@@ -78,10 +88,10 @@ export const AdminPage: React.FC = () => {
 
   // 2. Users Query
   const { data: usersData } = useQuery<{ items: UserItem[]; total: number }>({
-    queryKey: ["admin", "users", userSearch],
+    queryKey: ["admin", "users", userSearch, userPage],
     queryFn: () =>
       apiRequest<{ items: UserItem[]; total: number }>(
-        `/api/v1/admin/users?limit=50${userSearch ? `&search=${encodeURIComponent(userSearch)}` : ""}`
+        `/api/v1/admin/users?limit=${USER_PAGE_SIZE}&skip=${(userPage - 1) * USER_PAGE_SIZE}${userSearch ? `&search=${encodeURIComponent(userSearch)}` : ""}`
       ),
     enabled: activeTab === "users",
   });
@@ -95,10 +105,21 @@ export const AdminPage: React.FC = () => {
 
   // 4. Audit Logs Query
   const { data: auditData } = useQuery<{ items: AuditItem[]; total: number }>({
-    queryKey: ["admin", "audit-logs"],
-    queryFn: () => apiRequest<{ items: AuditItem[]; total: number }>("/api/v1/admin/audit-logs?limit=50"),
+    queryKey: ["admin", "audit-logs", auditPage],
+    queryFn: () =>
+      apiRequest<{ items: AuditItem[]; total: number }>(
+        `/api/v1/admin/audit-logs?limit=${AUDIT_PAGE_SIZE}&skip=${(auditPage - 1) * AUDIT_PAGE_SIZE}`
+      ),
     enabled: activeTab === "audit",
   });
+
+  const userTotalPages = Math.max(1, Math.ceil((usersData?.total ?? 0) / USER_PAGE_SIZE));
+  const quizTotalPages = Math.max(1, Math.ceil((publicQuizzes?.length ?? 0) / QUIZ_PAGE_SIZE));
+  const auditTotalPages = Math.max(1, Math.ceil((auditData?.total ?? 0) / AUDIT_PAGE_SIZE));
+  const paginatedQuizzes = (publicQuizzes ?? []).slice(
+    (quizPage - 1) * QUIZ_PAGE_SIZE,
+    quizPage * QUIZ_PAGE_SIZE
+  );
 
   // Mutations
   const toggleUserStatusMutation = useMutation({
@@ -406,6 +427,29 @@ export const AdminPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+              <span>
+                Trang {userPage} / {userTotalPages} ({usersData?.total ?? 0} người dùng)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={userPage <= 1}
+                  onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition"
+                >
+                  Trước
+                </button>
+                <button
+                  type="button"
+                  disabled={userPage >= userTotalPages}
+                  onClick={() => setUserPage((p) => Math.min(userTotalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition"
+                >
+                  Sau
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -423,11 +467,11 @@ export const AdminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
-                  {publicQuizzes?.map((q) => (
+                  {paginatedQuizzes.map((q) => (
                     <tr key={q.id} className="hover:bg-slate-800/30 transition-colors">
                       <td className="px-6 py-4">
                         <div className="font-bold text-white">{q.title}</div>
-                        <div className="text-xs text-slate-500">ID: {q.id}</div>
+                        <div className="text-xs text-slate-500">#{q.id.slice(0, 8)}</div>
                       </td>
                       <td className="px-6 py-4 font-mono">{q.play_count}</td>
                       <td className="px-6 py-4">
@@ -453,11 +497,35 @@ export const AdminPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+              <span>
+                Trang {quizPage} / {quizTotalPages} ({publicQuizzes?.length ?? 0} quiz)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={quizPage <= 1}
+                  onClick={() => setQuizPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition"
+                >
+                  Trước
+                </button>
+                <button
+                  type="button"
+                  disabled={quizPage >= quizTotalPages}
+                  onClick={() => setQuizPage((p) => Math.min(quizTotalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition"
+                >
+                  Sau
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
         {/* TAB 4: AUDIT LOGS */}
         {activeTab === "audit" && (
+          <div className="space-y-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-x-auto shadow-xl">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="bg-slate-800/60 text-slate-400 font-bold uppercase text-xs">
@@ -489,6 +557,30 @@ export const AdminPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+            <span>
+              Trang {auditPage} / {auditTotalPages} ({auditData?.total ?? 0} nhật ký)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={auditPage <= 1}
+                onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition"
+              >
+                Trước
+              </button>
+              <button
+                type="button"
+                disabled={auditPage >= auditTotalPages}
+                onClick={() => setAuditPage((p) => Math.min(auditTotalPages, p + 1))}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-semibold transition"
+              >
+                Sau
+              </button>
+            </div>
+          </div>
           </div>
         )}
 
