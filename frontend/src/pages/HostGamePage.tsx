@@ -41,7 +41,7 @@ const COLOR_CLASSES = [
   },
   {
     bg: "bg-amber-500",
-    text: "text-white",
+    text: "text-slate-950",
     border: "border-amber-300",
     bar: "bg-amber-400",
   },

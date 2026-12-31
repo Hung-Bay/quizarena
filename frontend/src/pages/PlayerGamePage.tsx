@@ -363,8 +363,8 @@ export const PlayerGamePage: React.FC = () => {
                         : ""
                     }`}
                   >
-                    <Icon className="w-7 h-7 sm:w-12 sm:h-12 shrink-0 drop-shadow" style={{ color: "#ffffff" }} />
-                    <span className="text-sm sm:text-base font-bold break-words pr-6 sm:pr-0" style={{ color: "#ffffff" }}>
+                    <Icon className="w-7 h-7 sm:w-12 sm:h-12 shrink-0 drop-shadow" />
+                    <span className="text-sm sm:text-base font-bold break-words pr-6 sm:pr-0">
                       {opt.content}
                     </span>
                     {isSelected && (
