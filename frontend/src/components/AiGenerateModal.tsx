@@ -43,6 +43,7 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [language, setLanguage] = useState<'vi' | 'en'>('vi');
   const [notes, setNotes] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [progressStep, setProgressStep] = useState<string>('');
@@ -58,31 +59,61 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
 
   if (!isOpen) return null;
 
+  const validateAndSetFile = (selected: File) => {
+    const lowerName = selected.name.toLowerCase();
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/plain',
+    ];
+    const hasAllowedExt =
+      lowerName.endsWith('.pdf') ||
+      lowerName.endsWith('.doc') ||
+      lowerName.endsWith('.docx') ||
+      lowerName.endsWith('.txt');
+    if (!allowedTypes.includes(selected.type) && !hasAllowedExt) {
+      setErrorMsg('Chỉ chấp nhận tệp định dạng PDF, DOC, DOCX hoặc TXT.');
+      return;
+    }
+    if (selected.size > 10 * 1024 * 1024) {
+      setErrorMsg('Kích thước tệp vượt quá 10MB.');
+      return;
+    }
+    setErrorMsg(null);
+    setFile(selected);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const selected = e.target.files[0];
-      const lowerName = selected.name.toLowerCase();
-      const allowedTypes = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'text/plain',
-      ];
-      const hasAllowedExt =
-        lowerName.endsWith('.pdf') ||
-        lowerName.endsWith('.doc') ||
-        lowerName.endsWith('.docx') ||
-        lowerName.endsWith('.txt');
-      if (!allowedTypes.includes(selected.type) && !hasAllowedExt) {
-        setErrorMsg('Chỉ chấp nhận tệp định dạng PDF, DOC, DOCX hoặc TXT.');
-        return;
-      }
-      if (selected.size > 10 * 1024 * 1024) {
-        setErrorMsg('Kích thước tệp vượt quá 10MB.');
-        return;
-      }
-      setErrorMsg(null);
-      setFile(selected);
+      validateAndSetFile(e.target.files[0]);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isProcessing && !isDragging) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (isProcessing) return;
+    const droppedFile = e.dataTransfer.files?.[0];
+    if (droppedFile) {
+      validateAndSetFile(droppedFile);
     }
   };
 
@@ -276,8 +307,17 @@ export const AiGenerateModal: React.FC<AiGenerateModalProps> = ({
           {generatedQuestions.length === 0 ? (
             /* Topic Input / File Upload & Settings Screen */
             <div className="space-y-6">
-              {/* Topic Textarea with integrated PDF Upload button */}
-              <div className="relative rounded-2xl bg-slate-800/60 border border-slate-700 focus-within:border-indigo-500 transition-colors p-4 pb-14">
+              {/* Topic Textarea with integrated PDF Upload button & Drag-and-Drop */}
+              <div
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`relative rounded-2xl bg-slate-800/60 border transition-colors p-4 pb-14 ${
+                  isDragging
+                    ? 'border-dashed border-indigo-400 bg-indigo-500/10 ring-2 ring-indigo-500/30'
+                    : 'border-slate-700 focus-within:border-indigo-500'
+                }`}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
