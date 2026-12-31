@@ -62,8 +62,8 @@ export const HistoryPage: React.FC = () => {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const [activeTab, setActiveTab] = useState<'played' | 'hosted'>('played')
   const [searchQuery, setSearchQuery] = useState('')
-  const [playedFilter, setPlayedFilter] = useState<'all' | 'top1' | 'top3' | 'other'>('all')
-  const [hostedFilter, setHostedFilter] = useState<'all' | 'FINISHED' | 'ACTIVE' | 'LOBBY' | 'CANCELLED'>('all')
+  const [playedFilter, setPlayedFilter] = useState<'all' | 'top1' | 'top2' | 'top3' | 'other'>('all')
+  const [hostedFilter] = useState<'all' | 'FINISHED' | 'ACTIVE' | 'LOBBY' | 'CANCELLED'>('all')
   const getPageSize = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 6 : 12)
   const [pageSize, setPageSize] = useState(getPageSize)
   const [visibleCount, setVisibleCount] = useState(getPageSize)
@@ -140,6 +140,7 @@ export const HistoryPage: React.FC = () => {
       const matchFilter =
         playedFilter === 'all' ||
         (playedFilter === 'top1' && g.final_rank === 1) ||
+        (playedFilter === 'top2' && g.final_rank === 2) ||
         (playedFilter === 'top3' && g.final_rank >= 1 && g.final_rank <= 3) ||
         (playedFilter === 'other' && g.final_rank > 3)
       return matchSearch && matchFilter
@@ -300,30 +301,17 @@ export const HistoryPage: React.FC = () => {
               </button>
             )}
           </div>
-          {activeTab === 'played' ? (
+          {activeTab === 'played' && (
             <select
               value={playedFilter}
-              onChange={(e) => setPlayedFilter(e.target.value as 'all' | 'top1' | 'top3' | 'other')}
+              onChange={(e) => setPlayedFilter(e.target.value as 'all' | 'top1' | 'top2' | 'top3' | 'other')}
               className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition"
             >
               <option value="all">Tất cả thứ hạng</option>
               <option value="top1">Top 1</option>
+              <option value="top2">Top 2</option>
               <option value="top3">Top 3</option>
               <option value="other">Hạng khác</option>
-            </select>
-          ) : (
-            <select
-              value={hostedFilter}
-              onChange={(e) =>
-                setHostedFilter(e.target.value as 'all' | 'FINISHED' | 'ACTIVE' | 'LOBBY' | 'CANCELLED')
-              }
-              className="px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="FINISHED">FINISHED</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="LOBBY">LOBBY</option>
-              <option value="CANCELLED">CANCELLED</option>
             </select>
           )}
         </div>
