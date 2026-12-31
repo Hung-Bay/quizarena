@@ -41,7 +41,7 @@ const COLOR_CLASSES = [
   },
   {
     bg: "bg-amber-500",
-    text: "text-slate-950",
+    text: "text-white",
     border: "border-amber-300",
     bar: "bg-amber-400",
   },
@@ -504,7 +504,7 @@ export const HostGamePage: React.FC = () => {
                 onClick={() => navigate(`/lobby`)}
                 className="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm cursor-pointer transition"
               >
-                Về Quản Lý Quiz
+                Chơi Trận Khác
               </button>
               <button
                 onClick={() => navigate('/')}
