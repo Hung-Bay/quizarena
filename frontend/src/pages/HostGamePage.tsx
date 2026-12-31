@@ -5,6 +5,7 @@ import { useGameSocket } from "../hooks/useGameSocket";
 import { tokenStore } from "../services/tokenStore";
 import { apiRequest } from "../services/apiClient";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { LeaderboardPodium } from "../components/LeaderboardPodium";
 import {
   ArrowLeft,
   Home,
@@ -13,8 +14,6 @@ import {
   SkipForward,
   StopCircle,
   Trophy,
-  Crown,
-  Medal,
   UserX,
   Maximize2,
   Minimize2,
@@ -22,6 +21,9 @@ import {
   CheckCircle2,
   Sparkles,
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
 } from "lucide-react";
 
 const COLOR_CLASSES = [
@@ -60,6 +62,17 @@ export const HostGamePage: React.FC = () => {
   const [playerToKick, setPlayerToKick] = useState<{ id: string; nickname: string } | null>(null);
   const [autoNextSeconds, setAutoNextSeconds] = useState<number | null>(null);
   const [autoNextPaused, setAutoNextPaused] = useState(false);
+  const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
+  const [visibleStickers, setVisibleStickers] = useState<
+    Array<{
+      sender_nickname: string;
+      sticker_id: string;
+      sent_at: number;
+    }>
+  >([]);
+  const [lastTop10, setLastTop10] = useState<
+    Array<{ rank: number; nickname: string; score: number; streak: number }>
+  >([]);
 
   useEffect(() => {
     // Đảm bảo Host luôn dùng Access Token của tài khoản, không bị vướng Guest Token cũ
@@ -75,6 +88,52 @@ export const HostGamePage: React.FC = () => {
     hostEndGame,
     hostKickPlayer,
   } = useGameSocket(isValidUuid ? gameId! : "", null, initialPin);
+
+  useEffect(() => {
+    if (!state.latestSticker) return;
+    const incoming = state.latestSticker;
+    setVisibleStickers((prev) => [...prev, incoming].slice(-3));
+    const timer = window.setTimeout(() => {
+      setVisibleStickers((prev) => prev.filter((s) => s.sent_at !== incoming.sent_at));
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [state.latestSticker]);
+
+  useEffect(() => {
+    const lb = state.questionResult?.leaderboard || state.gameFinished?.podium;
+    if (lb && lb.length > 0) {
+      setLastTop10(
+        lb.slice(0, 10).map((entry: any, idx: number) => ({
+          rank: entry.rank ?? idx + 1,
+          nickname: entry.nickname ?? "Người chơi",
+          score: entry.score ?? 0,
+          streak: entry.streak ?? 0,
+        }))
+      );
+    }
+  }, [state.questionResult?.leaderboard, state.gameFinished?.podium]);
+
+  const top10Players = React.useMemo(() => {
+    if (lastTop10.length > 0) return lastTop10;
+    const lb = state.podium || [];
+    if (lb.length > 0) {
+      return lb.slice(0, 10).map((entry: any, idx: number) => ({
+        rank: entry.rank ?? idx + 1,
+        nickname: entry.nickname ?? "Người chơi",
+        score: entry.score ?? 0,
+        streak: entry.streak ?? 0,
+      }));
+    }
+    return [...state.players]
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .slice(0, 10)
+      .map((p, idx) => ({
+        rank: idx + 1,
+        nickname: p.nickname,
+        score: p.score ?? 0,
+        streak: 0,
+      }));
+  }, [lastTop10, state.podium, state.players]);
 
   useEffect(() => {
     if (state.status !== "question_result") {
@@ -421,7 +480,7 @@ export const HostGamePage: React.FC = () => {
           </div>
         )}
 
-        {/* KẾT THÚC TRẬN: PODIUM TOP 3 */}
+        {/* KẾT THÚC TRẬN: PODIUM TOP 10 */}
         {state.status === "finished" && (
           <div className="w-full flex flex-col items-center">
             <h1 className="text-4xl sm:text-5xl font-black text-white mb-2 flex items-center gap-3">
@@ -430,51 +489,7 @@ export const HostGamePage: React.FC = () => {
             </h1>
             <p className="text-slate-400 text-sm mb-12">Top các chiến binh xuất sắc nhất</p>
 
-            {/* Bục vinh quang 3 bậc */}
-            <div className="flex items-end justify-center gap-4 sm:gap-8 max-w-2xl w-full mb-12">
-              {/* Hạng 2 */}
-              <div className="flex flex-col items-center flex-1">
-                <div className="font-bold text-base text-slate-200 mb-2 truncate max-w-[120px]">
-                  {state.podium[1]?.nickname || "--"}
-                </div>
-                <div className="text-xs text-slate-400 mb-2">
-                  {state.podium[1]?.score.toLocaleString()} pts
-                </div>
-                <div className="w-full h-40 bg-gradient-to-t from-slate-700 to-slate-500 rounded-t-3xl flex flex-col items-center justify-center text-white shadow-xl">
-                  <Medal className="w-8 h-8 text-slate-300 mb-1" />
-                  <span className="text-3xl font-black">2</span>
-                </div>
-              </div>
-
-              {/* Hạng 1 */}
-              <div className="flex flex-col items-center flex-1">
-                <Crown className="w-10 h-10 text-amber-400 mb-1 animate-bounce" />
-                <div className="font-black text-xl text-amber-300 mb-2 truncate max-w-[140px]">
-                  {state.podium[0]?.nickname || "--"}
-                </div>
-                <div className="text-sm font-bold text-amber-400 mb-2">
-                  {state.podium[0]?.score.toLocaleString()} pts
-                </div>
-                <div className="w-full h-56 bg-gradient-to-t from-amber-600 to-amber-400 rounded-t-3xl flex flex-col items-center justify-center text-white shadow-2xl">
-                  <Trophy className="w-10 h-10 text-amber-100 mb-1" />
-                  <span className="text-4xl font-black">1</span>
-                </div>
-              </div>
-
-              {/* Hạng 3 */}
-              <div className="flex flex-col items-center flex-1">
-                <div className="font-bold text-base text-slate-200 mb-2 truncate max-w-[120px]">
-                  {state.podium[2]?.nickname || "--"}
-                </div>
-                <div className="text-xs text-slate-400 mb-2">
-                  {state.podium[2]?.score.toLocaleString()} pts
-                </div>
-                <div className="w-full h-32 bg-gradient-to-t from-amber-800 to-amber-700 rounded-t-3xl flex flex-col items-center justify-center text-white shadow-lg">
-                  <Medal className="w-7 h-7 text-amber-400 mb-1" />
-                  <span className="text-2xl font-black">3</span>
-                </div>
-              </div>
-            </div>
+            <LeaderboardPodium podium={state.podium} />
 
             {/* Các nút hành động sau trận */}
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -502,6 +517,85 @@ export const HostGamePage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Thẻ trượt Top 10 khi đang trong trận */}
+      {(state.status === "question_active" || state.status === "question_result") && (
+        <div
+          className={`fixed right-0 top-24 z-30 flex items-start transition-transform duration-300 ${
+            isLeaderboardOpen ? "translate-x-0" : "translate-x-[calc(100%-36px)]"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setIsLeaderboardOpen((o) => !o)}
+            className="w-9 h-20 rounded-l-2xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg flex flex-col items-center justify-center gap-1 border border-r-0 border-indigo-400/40 cursor-pointer"
+            title="Bảng xếp hạng Top 10"
+          >
+            {isLeaderboardOpen ? (
+              <ChevronRight className="w-4 h-4" />
+            ) : (
+              <ChevronLeft className="w-4 h-4" />
+            )}
+            <Trophy className="w-3.5 h-3.5 text-amber-300" />
+          </button>
+          <div className="w-64 max-h-[65vh] overflow-y-auto bg-slate-900/95 backdrop-blur border border-r-0 border-slate-700 rounded-bl-2xl p-3 shadow-2xl">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
+              <Trophy className="w-3.5 h-3.5" />
+              Top 10 Người Chơi
+            </h3>
+            {top10Players.length > 0 ? (
+              <div className="space-y-1.5">
+                {top10Players.map((p) => (
+                  <div
+                    key={`${p.rank}-${p.nickname}`}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-800/80 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold text-slate-400 w-5 shrink-0">
+                        #{p.rank}
+                      </span>
+                      <span className="text-slate-100 truncate font-medium">{p.nickname}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center gap-0.5 text-amber-400 font-semibold">
+                        <Flame className="w-3 h-3" />
+                        {p.streak}
+                      </span>
+                      <span className="font-mono font-bold text-emerald-400">
+                        {p.score.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 py-3 text-center">Chưa có dữ liệu điểm số.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Toast Sticker nhận được (tối đa 3 sticker xếp chồng dọc) */}
+      {visibleStickers.length > 0 && (
+        <div className="fixed left-4 bottom-24 z-40 flex flex-col gap-2">
+          {visibleStickers.map((sticker) => (
+            <div
+              key={`${sticker.sent_at}-${sticker.sticker_id}-${sticker.sender_nickname}`}
+              className="bg-slate-900/95 border border-indigo-500/40 rounded-2xl p-2.5 shadow-2xl flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200"
+            >
+              <img
+                src={`/stickers/${sticker.sticker_id}`}
+                alt={sticker.sticker_id}
+                className="w-16 h-16 rounded-xl object-cover"
+              />
+              <div className="pr-1">
+                <p className="text-[11px] font-bold text-indigo-300">{sticker.sender_nickname}</p>
+                <p className="text-[10px] text-slate-400">đã gửi sticker</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Footer nhỏ */}
       <footer className="px-6 py-3 bg-slate-900/60 border-t border-slate-800 text-center text-xs text-slate-500">

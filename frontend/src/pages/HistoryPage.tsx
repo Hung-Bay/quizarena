@@ -64,11 +64,19 @@ export const HistoryPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [playedFilter, setPlayedFilter] = useState<'all' | 'top1' | 'top3' | 'other'>('all')
   const [hostedFilter, setHostedFilter] = useState<'all' | 'FINISHED' | 'ACTIVE' | 'LOBBY' | 'CANCELLED'>('all')
-  const [visibleCount, setVisibleCount] = useState(12)
+  const getPageSize = () => (typeof window !== 'undefined' && window.innerWidth < 640 ? 6 : 12)
+  const [pageSize, setPageSize] = useState(getPageSize)
+  const [visibleCount, setVisibleCount] = useState(getPageSize)
 
   React.useEffect(() => {
-    setVisibleCount(12)
-  }, [activeTab, searchQuery, playedFilter, hostedFilter])
+    const handleResize = () => setPageSize(getPageSize())
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  React.useEffect(() => {
+    setVisibleCount(pageSize)
+  }, [activeTab, searchQuery, playedFilter, hostedFilter, pageSize])
 
   const isHostOrAdmin = Boolean(
     user?.roles?.some((r) => ['HOST', 'ADMIN'].includes(String(r).toUpperCase())),
@@ -389,7 +397,7 @@ export const HistoryPage: React.FC = () => {
                 <div className="flex justify-center mt-6">
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((prev) => prev + 12)}
+                    onClick={() => setVisibleCount((prev) => prev + pageSize)}
                     className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-slate-200 transition"
                   >
                     Xem thêm ({filteredPlayedGames.length - visibleCount})
@@ -491,7 +499,7 @@ export const HistoryPage: React.FC = () => {
                 <div className="flex justify-center mt-6">
                   <button
                     type="button"
-                    onClick={() => setVisibleCount((prev) => prev + 12)}
+                    onClick={() => setVisibleCount((prev) => prev + pageSize)}
                     className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-slate-200 transition"
                   >
                     Xem thêm ({filteredHostedGames.length - visibleCount})

@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useGameSocket } from "../hooks/useGameSocket";
 import { tokenStore } from "../services/tokenStore";
 import { apiRequest } from "../services/apiClient";
+import { LeaderboardPodium } from "../components/LeaderboardPodium";
 import {
   Triangle,
   Diamond,
@@ -438,7 +439,7 @@ export const PlayerGamePage: React.FC = () => {
 
         {/* TRẠNG THÁI KẾT THÚC TRẬN */}
         {state.status === "finished" && (
-          <div className="text-center max-w-sm w-full py-8">
+          <div className="text-center max-w-md w-full py-8">
             <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-inner">
               <Trophy className="w-10 h-10" />
             </div>
@@ -456,6 +457,20 @@ export const PlayerGamePage: React.FC = () => {
                 Tổng điểm: {state.personalScore.toLocaleString()} pts
               </div>
             </div>
+
+            {/* Bảng vinh danh Top 10 */}
+            {(state.gameFinished?.podium || state.podium).length > 0 && (
+              <div className="mb-2">
+                <h3 className="text-lg font-black text-white mb-4 flex items-center justify-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-400" />
+                  BẢNG VINH DANH
+                </h3>
+                <LeaderboardPodium
+                  podium={state.gameFinished?.podium || state.podium}
+                  compact
+                />
+              </div>
+            )}
 
             <div className="space-y-3 w-full">
               <button
