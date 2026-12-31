@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useGameSocket } from "../hooks/useGameSocket";
 import { tokenStore } from "../services/tokenStore";
 import { apiRequest } from "../services/apiClient";
+import { LeaderboardPodium } from "../components/LeaderboardPodium";
 import {
   Triangle,
   Diamond,
@@ -362,8 +363,8 @@ export const PlayerGamePage: React.FC = () => {
                         : ""
                     }`}
                   >
-                    <Icon className="w-7 h-7 sm:w-12 sm:h-12 shrink-0 drop-shadow" />
-                    <span className="text-sm sm:text-base font-bold break-words pr-6 sm:pr-0">
+                    <Icon className="w-7 h-7 sm:w-12 sm:h-12 shrink-0 drop-shadow" style={{ color: "#ffffff" }} />
+                    <span className="text-sm sm:text-base font-bold break-words pr-6 sm:pr-0" style={{ color: "#ffffff" }}>
                       {opt.content}
                     </span>
                     {isSelected && (
@@ -438,7 +439,7 @@ export const PlayerGamePage: React.FC = () => {
 
         {/* TRẠNG THÁI KẾT THÚC TRẬN */}
         {state.status === "finished" && (
-          <div className="text-center max-w-sm w-full py-8">
+          <div className="text-center max-w-md w-full py-8">
             <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-inner">
               <Trophy className="w-10 h-10" />
             </div>
@@ -457,6 +458,20 @@ export const PlayerGamePage: React.FC = () => {
               </div>
             </div>
 
+            {/* Bảng vinh danh Top 10 */}
+            {(state.gameFinished?.podium || state.podium).length > 0 && (
+              <div className="mb-2">
+                <h3 className="text-lg font-black text-white mb-4 flex items-center justify-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-400" />
+                  BẢNG VINH DANH
+                </h3>
+                <LeaderboardPodium
+                  podium={state.gameFinished?.podium || state.podium}
+                  compact
+                />
+              </div>
+            )}
+
             <div className="space-y-3 w-full">
               <button
                 onClick={() => navigate(`/games/${gameId}/report`)}
@@ -465,10 +480,10 @@ export const PlayerGamePage: React.FC = () => {
                 <span>Xem Báo Cáo & Nhận Xét Cá Nhân</span>
               </button>
               <button
-                onClick={() => navigate("/join")}
+                onClick={() => navigate("/lobby")}
                 className="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm cursor-pointer transition"
               >
-                Chơi Trận Khác (Nhập PIN)
+                Chơi Trận Khác
               </button>
               <button
                 onClick={() => navigate("/")}
